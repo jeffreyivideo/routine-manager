@@ -18,7 +18,7 @@
         }
         #pdfExportContainer { display: none; width: 800px; margin: 0 auto; padding: 0; background: white; text-align: left; }
         .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; display: block; }
-        .html2pdf__page-break { page-break-before: always !important; height: 0 !important; margin: 0 !important; border: 0 !important; padding: 0 !important; }
+        .pdf-page-break { page-break-before: always !important; break-before: page !important; }
         @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
         .modal-animate { animation: modalFadeIn 0.25s ease-out forwards; }
     </style>
@@ -112,7 +112,6 @@
     </div>
 
     <script>
-        // === ⚠️ 請替換為您專屬的 Google Apps Script 網址 ===
         const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzkVb8Gtg1IgGi-qP8A6HtClBzetZf2uXiqdKco11ueU_yqfQPRbuwhsNs1WKFWDZEH/exec'; 
         
         let questionData = []; 
@@ -303,7 +302,7 @@
                                         <span class="text-xs font-bold px-2 py-1 rounded bg-gray-100 text-gray-600">${w.heatLevel}</span>
                                     </div>
                                     <div class="grid grid-cols-2 gap-y-2 text-sm text-gray-700">
-                                        <p>🌡️️ 氣溫：<strong class="text-gray-900">${w.temp}°C</strong></p>
+                                        <p>🌡 氣溫：<strong class="text-gray-900">${w.temp}°C</strong></p>
                                         <p>💧 濕度：<strong class="text-gray-900">${w.hum}%</strong></p>
                                         <p class="col-span-2">🔥 熱指數：<strong class="${w.heatColor}">${w.heatIndex}</strong></p>
                                         <p class="col-span-2">💨 風速：<span class="${windStyle}">${windText}</span></p>
@@ -373,7 +372,7 @@
                 try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch(e){}
 
                 let currentRecordDefectsHtml = '';
-                const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task));
+                const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
                 
                 filteredQ.forEach(q => {
                     const qNum = q.id.replace('q', ''); 
@@ -390,8 +389,8 @@
                                 <p class="text-sm text-gray-700 pl-5 mb-2">✍️ 說明：${note || '<span class="text-gray-400">未填寫詳細說明</span>'}</p>
                         `;
                         if (picUrls.length > 0) {
-                            currentRecordDefectsHtml += `<div class="pl-5 flex flex-wrap gap-2">`;
-                            picUrls.forEach(u => { currentRecordDefectsHtml += `<img src="${u}" class="h-20 object-contain rounded border border-gray-200 shadow-sm" crossorigin="anonymous">`; });
+                            currentRecordDefectsHtml += `<div class="pl-5 grid grid-cols-2 sm:grid-cols-3 gap-2">`;
+                            picUrls.forEach(u => { currentRecordDefectsHtml += `<img src="${u}" class="w-full h-24 object-cover rounded border border-gray-200 shadow-sm" crossorigin="anonymous">`; });
                             currentRecordDefectsHtml += `</div>`;
                         }
                         currentRecordDefectsHtml += `</div>`;
@@ -475,10 +474,11 @@
                 for (let i = 0; i < data.length; i++) {
                     const row = data[i]; 
                     const task = getVal(row, '作業項目');
-                    const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task));
                     let ans = {}, notes = {}; 
                     try { ans = JSON.parse(getVal(row, '檢查結果JSON') || '{}'); } catch(e){} 
                     try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch(e){}
+
+                    const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
 
                     let weatherBlockWeb = ''; 
                     let weatherBlockPdf = '';
@@ -494,7 +494,7 @@
                             let heatWarningHtmlPdf = "";
                             if (w.heatIndex >= 54.4 || w.temp >= 34) {
                                 heatWarningHtmlWeb += `<div class="mt-3 pt-3 border-t border-blue-200">`;
-                                if (w.heatIndex >= 54.4) heatWarningHtmlWeb += `<p class="font-bold text-red-600 text-sm">⚠️️ 現場熱危害風險等級達第四級時，於11時至14時高溫時段停止戶外高溫作業。</p>`;
+                                if (w.heatIndex >= 54.4) heatWarningHtmlWeb += `<p class="font-bold text-red-600 text-sm">⚠ 現場熱危害風險等級達第四級時，於11時至14時高溫時段停止戶外高溫作業。</p>`;
                                 if (w.temp >= 34) heatWarningHtmlWeb += `<p class="font-bold text-red-600 text-sm mt-1">⚠️ 現場氣溫達攝氏34度時停止戶外高溫作業。</p>`;
                                 heatWarningHtmlWeb += `</div>`;
                                 
@@ -541,13 +541,14 @@
                     }
 
                     webHtml += `<div class="mb-8 border border-gray-300 rounded-2xl shadow-md bg-white p-5 sm:p-8">`;
-                    webHtml += `<div class="mb-4 border-b-2 border-gray-200 pb-4"><p class="text-xl font-extrabold text-gray-800 mb-1">📅 巡檢日期：${date}</p><p class="text-sm text-gray-500 font-medium">⏱️️ 提交時間：${getVal(row, '提交時間')}</p></div>`;
+                    webHtml += `<div class="mb-4 border-b-2 border-gray-200 pb-4"><p class="text-xl font-extrabold text-gray-800 mb-1">📅 巡檢日期：${date}</p><p class="text-sm text-gray-500 font-medium">⏱ 提交時間：${getVal(row, '提交時間')}</p></div>`;
                     webHtml += `<div class="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-200 text-base leading-relaxed"><p class="mb-1"><span class="font-bold text-blue-800">👤 巡檢員：</span>${getVal(row, '巡檢人員')}</p><p class="mb-1"><span class="font-bold text-blue-800">🔧 作業：</span>${task}</p><p><span class="font-bold text-blue-800">📍 區域：</span>${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''} <span class="text-gray-600 text-sm">(${getVal(row, '詳細位置')||''})</span></p></div>`;
                     if(weatherBlockWeb) webHtml += weatherBlockWeb;
                     if(webMapHtml) webHtml += webMapHtml;
                     webHtml += `<h4 class="font-extrabold text-gray-800 text-lg border-b pb-1 mt-6 mb-4 flex items-center gap-2">📋 安全檢核項目</h4>`;
 
-                    let currentPdfHtml = `<div style="width: 800px; padding: 40px; font-family: sans-serif; background-color: white; color: #1f2937; margin: 0 auto;">`;
+                    let pageBreakClass = i > 0 ? 'pdf-page-break' : '';
+                    let currentPdfHtml = `<div class="${pageBreakClass}" style="width: 800px; padding: 20px 40px 30px 40px; font-family: sans-serif; background-color: white; color: #1f2937; margin: 0 auto;">`;
                     currentPdfHtml += PDF_HEADER_TEMPLATE;
                     currentPdfHtml += `
                         <div style="margin-bottom: 20px;">
@@ -572,7 +573,7 @@
                         let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
 
                         let webQBlock = `<div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-base mb-4"><p class="font-extrabold text-gray-900 text-lg mb-1"><span class="text-blue-600">[${q.category}]</span> ${q.item}</p><p class="text-gray-500 mb-3 text-sm">${q.standard}</p><p class="font-bold">檢查結果：<span class="${result==='異常'?'text-red-600':(result==='正常'?'text-green-600':'text-gray-500')}">${result}</span> ${note?`<span class="text-gray-500 font-normal ml-2">(${note})</span>`:''}</p>`;
-                        if (picUrls.length > 0) { webQBlock += `<div class="mt-3 flex flex-wrap gap-2">`; picUrls.forEach(u => { webQBlock += `<img src="${u}" class="h-32 object-contain rounded-lg border shadow-sm" crossorigin="anonymous">`; }); webQBlock += `</div>`; }
+                        if (picUrls.length > 0) { webQBlock += `<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">`; picUrls.forEach(u => { webQBlock += `<img src="${u}" class="w-full h-36 object-cover rounded-lg border shadow-sm" crossorigin="anonymous">`; }); webQBlock += `</div>`; }
                         webQBlock += `</div>`; 
                         webHtml += webQBlock;
 
@@ -594,9 +595,17 @@
                     let overallPics = getVal(row, '現場整體照片'); 
                     let sigPic = getVal(row, '簽名檔') || getVal(row, '簽名') || getVal(row, '巡檢人員簽名確認');
                     
-                    let webFooter = `<div class="mt-8"><p class="font-extrabold text-lg mb-3">📸 現場整體照片:</p><div class="flex flex-wrap gap-3">`;
-                    if (overallPics) { overallPics.split('\n').forEach(url => { if(url.startsWith('http')) webFooter += `<img src="${url}" class="h-32 w-32 object-cover rounded-xl shadow-sm border" crossorigin="anonymous">`; }); } else { webFooter += `<p class="text-gray-400">無</p>`; }
-                    webFooter += `</div></div><div class="border-t-2 pt-5 mt-8 flex flex-col items-end gap-3"><p class="font-extrabold text-lg">巡檢人員簽名確認:</p>`;
+                    let webFooter = `<div class="mt-8"><p class="font-extrabold text-lg mb-3">📸 現場整體照片:</p>`;
+                    if (overallPics) {
+                        webFooter += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">`;
+                        overallPics.split('\n').forEach(url => {
+                            if (url.startsWith('http')) webFooter += `<img src="${url}" class="w-full aspect-square object-cover rounded-xl shadow-sm border" crossorigin="anonymous">`;
+                        });
+                        webFooter += `</div>`;
+                    } else {
+                        webFooter += `<p class="text-gray-400">無</p>`;
+                    }
+                    webFooter += `</div><div class="border-t-2 pt-5 mt-8 flex flex-col items-end gap-3"><p class="font-extrabold text-lg">巡檢人員簽名確認:</p>`;
                     if (sigPic && sigPic.startsWith('http')) { webFooter += `<img src="${sigPic}" class="h-20 object-contain" crossorigin="anonymous">`; } else if (sigPic) { webFooter += `<p class="font-bold text-red-500">${sigPic}</p>`; } else { webFooter += `<p class="font-bold text-gray-400">未簽名</p>`; }
                     webFooter += `</div></div>`; 
                     webHtml += webFooter;
@@ -613,7 +622,6 @@
                     pdfFooter += `</div></div></div>`; 
 
                     currentPdfHtml += pdfFooter;
-                    if (i < data.length - 1) currentPdfHtml += `<div class="html2pdf__page-break"></div>`;
                     pdfHtmlStr += currentPdfHtml;
                 }
 
@@ -658,7 +666,7 @@
                         image: { type: 'jpeg', quality: 1.0 }, 
                         html2canvas: { scale: 2, useCORS: true, logging: false }, 
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                        pagebreak: { mode: ['css', 'legacy'], avoid: '.avoid-break' } 
+                        pagebreak: { mode: 'css', before: '.pdf-page-break', avoid: '.avoid-break' } 
                     };
                     
                     html2pdf().set(opt).from(pdfContainer).outputPdf('blob').then(function(pdfBlob) {
