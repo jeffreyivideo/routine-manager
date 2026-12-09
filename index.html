@@ -7,148 +7,185 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
-        .app-bg {
-            background-color: #f0f4f8;
-            background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(219, 234, 254, 0.95) 100%), url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2074&auto=format&fit=crop');
-            background-size: cover; background-position: center; background-attachment: fixed;
+        body {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(at 0% 0%, rgba(219, 234, 254, 0.7) 0px, transparent 50%),
+                              radial-gradient(at 100% 0%, rgba(224, 231, 255, 0.6) 0px, transparent 50%);
+            background-attachment: fixed;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
         }
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(16px);
-            border: 1px solid rgba(255,255,255,0.8); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08);
         }
         #pdfExportContainer { display: none; width: 800px; margin: 0 auto; padding: 0; background: white; text-align: left; }
         .avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; display: block; }
         .pdf-page-break { page-break-before: always !important; break-before: page !important; }
-        @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .modal-animate { animation: modalFadeIn 0.25s ease-out forwards; }
+        @keyframes modalFadeIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .modal-animate { animation: modalFadeIn 0.22s ease-out forwards; }
     </style>
 </head>
-<body id="mainBody" class="app-bg min-h-screen flex items-start sm:items-center justify-center p-3 sm:p-4 transition-all">
+<body id="mainBody" class="min-h-screen flex items-start justify-center p-2.5 sm:p-6 transition-all text-slate-800">
 
-    <div id="loadingOverlay" class="fixed inset-0 bg-white z-[99999] hidden flex-col items-center justify-center">
-        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-600 mb-4"></div>
-        <h2 class="text-2xl font-extrabold text-gray-800 tracking-wider">📄 報表精密繪製中</h2>
-        <p id="loadingSubText" class="text-gray-500 mt-2 font-bold">系統排版中，請勿關閉網頁...</p>
+    <!-- 全螢幕載入遮罩 -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-white/95 backdrop-blur-sm z-[99999] hidden flex-col items-center justify-center p-6 text-center">
+        <div class="animate-spin rounded-full h-14 w-14 border-4 border-slate-200 border-t-blue-600 mb-4"></div>
+        <h2 class="text-xl font-extrabold text-slate-800 tracking-wide">📄 報表精密繪製中</h2>
+        <p id="loadingSubText" class="text-slate-500 mt-2 font-bold text-sm">系統排版中，請勿關閉網頁...</p>
     </div>
 
     <!-- 🌡️ 全月熱危害統計面板 -->
-    <div id="weatherModal" class="fixed inset-0 bg-gray-900/60 z-[99990] hidden items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] modal-animate">
-            <div class="flex justify-between items-center p-5 border-b border-gray-200 bg-orange-50/80 rounded-t-2xl">
-                <h3 class="text-xl font-extrabold text-orange-900 flex items-center gap-2">
-                    🌡️ 本月現場氣象與熱危害總覽
+    <div id="weatherModal" class="fixed inset-0 bg-slate-900/60 z-[99990] hidden items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[88vh] modal-animate overflow-hidden">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-amber-100 bg-gradient-to-r from-amber-50 to-orange-50">
+                <h3 class="text-lg font-extrabold text-amber-900 flex items-center gap-2">
+                    <span>🌡️</span> 本月氣象與熱危害總覽
                 </h3>
-                <button onclick="closeWeatherModal()" class="text-gray-400 hover:text-red-500 font-bold text-2xl leading-none px-2 transition">&times;</button>
+                <button onclick="closeWeatherModal()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-red-50 text-slate-500 hover:text-red-500 font-bold text-xl flex items-center justify-center transition">&times;</button>
             </div>
-            <div id="weatherModalContent" class="p-5 overflow-y-auto flex-1 space-y-4 bg-gray-50"></div>
-            <div class="p-4 border-t border-gray-200 bg-white rounded-b-2xl flex justify-end">
-                <button onclick="closeWeatherModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-lg transition">關閉視窗</button>
+            <div id="weatherModalContent" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3 bg-slate-50"></div>
+            <div class="p-3.5 border-t border-slate-100 bg-white flex justify-end">
+                <button onclick="closeWeatherModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-6 rounded-xl text-sm transition">關閉視窗</button>
             </div>
         </div>
     </div>
 
     <!-- 🚨 全月異常與缺失追蹤面板 -->
-    <div id="defectModal" class="fixed inset-0 bg-gray-900/60 z-[99990] hidden items-center justify-center p-4 backdrop-blur-sm">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] modal-animate">
-            <div class="flex justify-between items-center p-5 border-b border-gray-200 bg-red-50/80 rounded-t-2xl">
-                <h3 class="text-xl font-extrabold text-red-900 flex items-center gap-2">
-                    ⚠️ 本月異常與缺失追蹤清單
+    <div id="defectModal" class="fixed inset-0 bg-slate-900/60 z-[99990] hidden items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl flex flex-col max-h-[88vh] modal-animate overflow-hidden">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-rose-100 bg-gradient-to-r from-rose-50 to-red-50">
+                <h3 class="text-lg font-extrabold text-rose-900 flex items-center gap-2">
+                    <span>⚠️</span> 本月異常與缺失追蹤清單
                 </h3>
-                <button onclick="closeDefectModal()" class="text-gray-400 hover:text-red-500 font-bold text-2xl leading-none px-2 transition">&times;</button>
+                <button onclick="closeDefectModal()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-red-50 text-slate-500 hover:text-red-500 font-bold text-xl flex items-center justify-center transition">&times;</button>
             </div>
-            <div id="defectModalContent" class="p-5 overflow-y-auto flex-1 bg-gray-50"></div>
-            <div class="p-4 border-t border-gray-200 bg-white rounded-b-2xl flex justify-end">
-                <button onclick="closeDefectModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-lg transition">關閉視窗</button>
+            <div id="defectModalContent" class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-50"></div>
+            <div class="p-3.5 border-t border-slate-100 bg-white flex justify-end">
+                <button onclick="closeDefectModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 px-6 rounded-xl text-sm transition">關閉視窗</button>
             </div>
         </div>
     </div>
 
     <div id="pdfExportContainer"></div>
 
-    <div id="adminSection" class="glass-panel w-full max-w-4xl rounded-2xl p-5 sm:p-8 mt-4 sm:mt-0">
-        <div class="flex items-center justify-center mb-6 border-b-2 border-gray-200 pb-4">
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-800 flex items-center gap-3">
-                <img src="https://lh3.googleusercontent.com/d/1EGg_mHTfjhqscarvitDCKKAqWN7eLFSl" alt="Logo" class="h-8 sm:h-10" crossorigin="anonymous">
-                職安巡檢管理後台
-            </h2>
-        </div>
-
-        <div class="mb-6 flex flex-col gap-3">
-            <button onclick="openWeatherModal()" class="w-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-800 font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.98]">
-                🌡️ 檢視本月所有氣象與熱危害紀錄
-            </button>
-            <button onclick="openDefectModal()" class="w-full bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.98]">
-                ⚠️ 檢視本月巡檢異常與缺失追蹤
-            </button>
-            <button onclick="exportMonthlyPdf()" class="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-bold py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2 active:scale-[0.98]">
-                📦 匯出本月完整巡檢報表 (PDF)
-            </button>
-        </div>
-
-        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 mb-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between font-extrabold text-gray-800 text-base sm:text-lg">
-                <button onclick="changeCalendarMonth(-1)" class="px-4 py-2 bg-white border border-gray-300 rounded-xl hover:bg-gray-100 shadow-sm active:scale-95">◀</button>
-                <span id="calendarMonthLabel" class="text-blue-900 tracking-wide text-xl"></span>
-                <button onclick="changeCalendarMonth(1)" class="px-4 py-2 bg-white border border-gray-300 rounded-xl hover:bg-gray-100 shadow-sm active:scale-95">▶</button>
-            </div>
-            <div class="grid grid-cols-7 text-center font-bold text-sm sm:text-base text-gray-500 border-b pb-2 mt-2">
-                <span class="text-red-500">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="text-blue-500">六</span>
-            </div>
-            <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-base font-bold mt-2"></div>
-            
-            <div class="flex flex-wrap items-center justify-between pt-4 border-t text-sm text-gray-600 gap-2 mt-2">
-                <span class="flex items-center gap-2 font-bold"><span class="w-3 h-3 rounded-full bg-green-500 inline-block shadow-sm"></span> 🟢 綠點表示當天有巡檢紀錄</span>
-                <div class="flex items-center gap-2">
-                    <span class="font-bold text-gray-700">特定日期：</span>
-                    <input type="date" id="reportDate" onchange="onDateInputChange()" class="border px-3 py-2 rounded-lg bg-white font-bold text-gray-800 outline-none shadow-sm">
+    <!-- 主容器 -->
+    <div id="adminSection" class="glass-card w-full max-w-4xl rounded-3xl overflow-hidden my-1 sm:my-2">
+        
+        <!-- 頂部深藍質感頁首 -->
+        <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 px-5 py-6 text-white">
+            <div class="flex items-center justify-center gap-3.5">
+                <div class="bg-white px-3 py-1.5 rounded-xl shadow-md">
+                    <img src="https://lh3.googleusercontent.com/d/1EGg_mHTfjhqscarvitDCKKAqWN7eLFSl" alt="Logo" class="h-6 sm:h-7 object-contain" crossorigin="anonymous">
+                </div>
+                <div class="text-left">
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-wide leading-tight">職安巡檢管理後台</h2>
+                    <p class="text-xs text-blue-200/80 font-medium tracking-wider mt-0.5">OSH INSPECTION DASHBOARD</p>
                 </div>
             </div>
         </div>
 
-        <!-- 🔍 新增：本月多條件搜尋面板 -->
-        <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 mb-5 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="font-extrabold text-blue-900 text-base flex items-center gap-1.5">🔍 條件篩選查詢（搜尋本月紀錄）</h3>
-                <button onclick="resetSearchFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 bg-white px-2.5 py-1 rounded-lg border border-gray-200 transition active:scale-95">🔄 重置條件</button>
+        <div class="p-4 sm:p-7 space-y-5">
+
+            <!-- 三欄快捷功能卡片 -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                <button onclick="openWeatherModal()" class="group bg-gradient-to-b from-amber-50 to-orange-50/70 hover:from-amber-100 hover:to-orange-100 border border-amber-200/80 rounded-2xl p-3 sm:p-4 text-center shadow-sm transition active:scale-95 flex flex-col items-center justify-center gap-1.5">
+                    <span class="text-2xl sm:text-3xl group-hover:scale-110 transition">🌡️</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-amber-900 leading-tight">本月氣象<br class="sm:hidden">與熱危害</span>
+                </button>
+                <button onclick="openDefectModal()" class="group bg-gradient-to-b from-rose-50 to-red-50/70 hover:from-rose-100 hover:to-red-100 border border-rose-200/80 rounded-2xl p-3 sm:p-4 text-center shadow-sm transition active:scale-95 flex flex-col items-center justify-center gap-1.5">
+                    <span class="text-2xl sm:text-3xl group-hover:scale-110 transition">⚠️</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-rose-900 leading-tight">本月異常<br class="sm:hidden">缺失追蹤</span>
+                </button>
+                <button onclick="exportMonthlyPdf()" class="group bg-gradient-to-b from-blue-50 to-indigo-50/70 hover:from-blue-100 hover:to-indigo-100 border border-blue-200/80 rounded-2xl p-3 sm:p-4 text-center shadow-sm transition active:scale-95 flex flex-col items-center justify-center gap-1.5">
+                    <span class="text-2xl sm:text-3xl group-hover:scale-110 transition">📦</span>
+                    <span class="text-xs sm:text-sm font-extrabold text-blue-900 leading-tight">匯出本月<br class="sm:hidden">完整 PDF</span>
+                </button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
-                <input type="text" id="filterInspector" placeholder="👤 巡檢人姓名" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
-                <select id="filterMajor" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
-                    <option value="">🏢 全部航廈</option>
-                    <option value="T1航廈">T1 航廈</option>
-                    <option value="T2航廈">T2 航廈</option>
-                    <option value="T3航廈">T3 航廈</option>
-                    <option value="航站外圍道路">航站外圍道路</option>
-                </select>
-                <select id="filterMinor" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
-                    <option value="">📍 全部區域</option>
-                    <option value="管制區">管制區</option>
-                    <option value="非管制區">非管制區</option>
-                </select>
-                <select id="filterTask" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
-                    <option value="">🔧 全部作業項目</option>
-                    <option value="廁所/地面清潔">廁所/地面清潔</option>
-                    <option value="洗地打蠟">洗地打蠟</option>
-                    <option value="玻璃與設施除塵">玻璃與設施除塵</option>
-                    <option value="其他清潔作業">其他清潔作業</option>
-                    <option value="高處作業(A字梯)">高處作業 (A字梯)</option>
-                    <option value="高空工作車/升降平台">高空工作車/升降平台</option>
-                    <option value="吊籠作業">吊籠作業</option>
-                    <option value="臨路作業">臨路作業</option>
-                </select>
+
+            <!-- 月曆卡片 -->
+            <div class="bg-slate-50/80 p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <button onclick="changeCalendarMonth(-1)" class="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-100 text-slate-700 font-bold shadow-sm active:scale-95 transition">◀</button>
+                    <span id="calendarMonthLabel" class="text-slate-800 font-extrabold tracking-wide text-lg sm:text-xl"></span>
+                    <button onclick="changeCalendarMonth(1)" class="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl hover:bg-slate-100 text-slate-700 font-bold shadow-sm active:scale-95 transition">▶</button>
+                </div>
+                <div class="grid grid-cols-7 text-center font-bold text-xs sm:text-sm text-slate-400 border-b border-slate-200/70 pb-2">
+                    <span class="text-rose-500">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="text-blue-500">六</span>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-sm sm:text-base font-bold"></div>
+                
+                <div class="flex flex-wrap items-center justify-between pt-3 border-t border-slate-200/70 text-xs sm:text-sm text-slate-600 gap-2">
+                    <span class="flex items-center gap-1.5 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 綠點表當天有紀錄
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-500">指定日期：</span>
+                        <input type="date" id="reportDate" onchange="onDateInputChange()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl bg-white font-bold text-slate-800 outline-none focus:border-blue-500 shadow-sm text-xs sm:text-sm">
+                    </div>
+                </div>
             </div>
-            <button onclick="runMonthlySearch()" class="w-full mt-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition active:scale-[0.98]">
-                🔍 執行本月條件搜尋
+
+            <!-- 🔍 多條件篩選查詢面板（支援本月 / 全年） -->
+            <div class="bg-gradient-to-br from-slate-50 to-blue-50/50 p-4 sm:p-5 rounded-2xl border border-blue-200/70 shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-slate-800 text-sm sm:text-base flex items-center gap-1.5 whitespace-nowrap">
+                        <span>🔍</span> 條件篩選查詢
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <!-- 本月 / 全年 切換鈕 -->
+                        <div class="inline-flex bg-slate-200/80 p-0.5 rounded-xl text-xs font-extrabold">
+                            <button type="button" id="scopeMonthBtn" onclick="setSearchScope('month')" class="px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition whitespace-nowrap">本月</button>
+                            <button type="button" id="scopeYearBtn" onclick="setSearchScope('year')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap">全年</button>
+                        </div>
+                        <button type="button" onclick="resetSearchFilters()" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 transition active:scale-95 whitespace-nowrap shadow-sm">重置</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+                    <input type="text" id="filterInspector" placeholder="👤 巡檢人姓名" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                    <select id="filterMajor" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                        <option value="">🏢 全部航廈</option>
+                        <option value="T1航廈">T1 航廈</option>
+                        <option value="T2航廈">T2 航廈</option>
+                        <option value="T3航廈">T3 航廈</option>
+                        <option value="航站外圍道路">航站外圍道路</option>
+                    </select>
+                    <select id="filterMinor" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                        <option value="">📍 全部區域</option>
+                        <option value="管制區">管制區</option>
+                        <option value="非管制區">非管制區</option>
+                    </select>
+                    <select id="filterTask" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition">
+                        <option value="">🔧 全部作業項目</option>
+                        <option value="廁所/地面清潔">廁所/地面清潔</option>
+                        <option value="洗地打蠟">洗地打蠟</option>
+                        <option value="玻璃與設施除塵">玻璃與設施除塵</option>
+                        <option value="其他清潔作業">其他清潔作業</option>
+                        <option value="高處作業(A字梯)">高處作業 (A字梯)</option>
+                        <option value="高空工作車/升降平台">高空工作車/升降平台</option>
+                        <option value="吊籠作業">吊籠作業</option>
+                        <option value="臨路作業">臨路作業</option>
+                    </select>
+                </div>
+
+                <button id="runSearchBtn" onclick="runSearch()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 rounded-xl shadow-md shadow-blue-500/20 transition active:scale-[0.98] text-sm sm:text-base">
+                    🔍 執行本月條件搜尋
+                </button>
+            </div>
+            
+            <!-- 報表顯示區 -->
+            <div id="reportContent" class="min-h-[160px] text-slate-700">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-slate-400 font-bold">
+                    請選擇日期或使用上方條件查詢。
+                </div>
+            </div>
+            
+            <button id="downloadPdfBtn" onclick="downloadAdminReport()" class="w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold py-4 rounded-2xl hidden shadow-lg shadow-emerald-600/20 transition text-base sm:text-lg active:scale-95">
+                📤 匯出並分享 PDF 報表
             </button>
         </div>
-        
-        <div id="reportContent" class="bg-white p-4 sm:p-6 rounded-xl border min-h-[200px] text-gray-700 shadow-inner">
-            請選擇日期並點擊查詢。
-        </div>
-        
-        <button id="downloadPdfBtn" onclick="downloadAdminReport()" class="w-full mt-6 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl hidden shadow-lg transition text-lg active:scale-95">
-            📤 匯出並分享 PDF 報表
-        </button>
     </div>
 
     <script>
@@ -159,12 +196,14 @@
         let dayReportsCache = {}; 
         let calYear = new Date().getFullYear(); 
         let calMonth = new Date().getMonth(); 
+        let searchScope = 'month'; // 'month' | 'year'
         let currentPdfBlob = null; 
         let currentPdfFileName = '';
 
         window.onload = function() {
             setTodayDate();
             renderCalendar(); 
+            updateSearchBtnLabel();
             fetchAllDatesAndRefresh();
         };
 
@@ -176,6 +215,30 @@
             document.getElementById('reportDate').value = `${yyyy}-${mm}-${dd}`;
             calYear = today.getFullYear();
             calMonth = today.getMonth();
+        }
+
+        function setSearchScope(scope) {
+            searchScope = scope;
+            const mBtn = document.getElementById('scopeMonthBtn');
+            const yBtn = document.getElementById('scopeYearBtn');
+            if (scope === 'month') {
+                mBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition whitespace-nowrap';
+                yBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
+            } else {
+                yBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-blue-700 shadow-sm transition whitespace-nowrap';
+                mBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
+            }
+            updateSearchBtnLabel();
+        }
+
+        function updateSearchBtnLabel() {
+            const btn = document.getElementById('runSearchBtn');
+            if (!btn) return;
+            if (searchScope === 'year') {
+                btn.textContent = `🔍 執行 ${calYear} 全年條件搜尋`;
+            } else {
+                btn.textContent = `🔍 執行 ${calYear}年${calMonth + 1}月 條件搜尋`;
+            }
         }
 
         function fetchWithRetry(url, retries = 2) {
@@ -207,7 +270,8 @@
             calMonth += delta; 
             if (calMonth < 0) { calMonth = 11; calYear--; } 
             else if (calMonth > 11) { calMonth = 0; calYear++; } 
-            renderCalendar(); 
+            renderCalendar();
+            updateSearchBtnLabel();
         }
 
         function onDateInputChange() { 
@@ -217,6 +281,7 @@
                 calYear = parseInt(parts[0]); 
                 calMonth = parseInt(parts[1]) - 1; 
                 renderCalendar(); 
+                updateSearchBtnLabel();
                 fetchReports(); 
             } 
         }
@@ -244,12 +309,12 @@
                 const hasRecord = allRecordedDates.includes(dateStr); 
                 const isSelected = (dateStr === selectedDate);
                 
-                let btnClass = "py-2.5 rounded-xl flex flex-col items-center justify-center relative cursor-pointer transition active:scale-95 border shadow-sm ";
-                if (isSelected) { btnClass += "bg-blue-600 text-white font-extrabold border-blue-600 shadow-md "; } 
-                else if (hasRecord) { btnClass += "bg-green-100 text-green-900 font-extrabold border-green-300 hover:bg-green-200 "; } 
-                else { btnClass += "bg-white text-gray-700 border-gray-100 hover:bg-gray-50 "; }
+                let btnClass = "py-2 sm:py-2.5 rounded-xl flex flex-col items-center justify-center relative cursor-pointer transition active:scale-95 border ";
+                if (isSelected) { btnClass += "bg-blue-600 text-white font-extrabold border-blue-600 shadow-md shadow-blue-500/30 "; } 
+                else if (hasRecord) { btnClass += "bg-emerald-50 text-emerald-900 font-extrabold border-emerald-200 hover:bg-emerald-100 "; } 
+                else { btnClass += "bg-white text-slate-700 border-slate-100 hover:bg-slate-100 "; }
                 
-                let dotHtml = hasRecord ? `<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full ${isSelected ? 'bg-white' : 'bg-green-600'}"></span>` : ``;
+                let dotHtml = hasRecord ? `<span class="absolute top-1 right-1 w-2 h-2 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>` : ``;
                 grid.insertAdjacentHTML('beforeend', `<div onclick="selectDateFromCalendar('${dateStr}')" class="${btnClass}"><span>${day}</span>${dotHtml}</div>`);
             }
         }
@@ -285,6 +350,11 @@
             return allRecordedDates.filter(d => d.startsWith(prefix));
         }
 
+        function getCurrentYearDates() {
+            const prefix = `${calYear}-`;
+            return allRecordedDates.filter(d => d.startsWith(prefix));
+        }
+
         async function openWeatherModal() {
             const modal = document.getElementById('weatherModal');
             const content = document.getElementById('weatherModalContent');
@@ -293,11 +363,11 @@
             
             const currentMonthDates = getCurrentMonthDates();
             if (currentMonthDates.length === 0) {
-                content.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">📅 本月尚無巡檢紀錄</p></div>`;
+                content.innerHTML = `<div class="text-center py-10"><p class="text-slate-500 font-extrabold text-lg">📅 本月尚無巡檢紀錄</p></div>`;
                 return;
             }
 
-            content.innerHTML = `<p class="text-center text-gray-500 font-bold py-10" id="weatherProgress">🔄 正在載入氣象資料 (0/${currentMonthDates.length})...</p>`;
+            content.innerHTML = `<p class="text-center text-slate-500 font-bold py-10" id="weatherProgress">🔄 正在載入氣象資料 (0/${currentMonthDates.length})...</p>`;
 
             const flatData = await getMonthDatesData(currentMonthDates, (curr, total) => {
                 const el = document.getElementById('weatherProgress');
@@ -329,21 +399,21 @@
                         try {
                             const w = JSON.parse(notes['_weather']);
                             let windText = `${w.wind} m/s`; 
-                            let windStyle = "font-bold text-gray-800"; 
-                            if (w.wind >= 10) { windText = `${w.wind} m/s (⚠️ 強風)`; windStyle = "font-extrabold text-red-600"; }
+                            let windStyle = "font-bold text-slate-800"; 
+                            if (w.wind >= 10) { windText = `${w.wind} m/s (⚠️ 強風)`; windStyle = "font-extrabold text-rose-600"; }
                             let heatWarningHtml = "";
-                            if (w.heatIndex >= 54.4) heatWarningHtml += `<p class="font-bold text-red-600 text-xs mt-1">⚠️ 達第四級危險，高溫時段應停工</p>`;
-                            else if (w.temp >= 34) heatWarningHtml += `<p class="font-bold text-red-600 text-xs mt-1">⚠️ 氣溫達 34°C，高溫時段應停工</p>`;
+                            if (w.heatIndex >= 54.4) heatWarningHtml += `<p class="font-bold text-rose-600 text-xs mt-1.5 bg-rose-50 px-2 py-1 rounded">⚠️ 達第四級危險，高溫時段應停工</p>`;
+                            else if (w.temp >= 34) heatWarningHtml += `<p class="font-bold text-rose-600 text-xs mt-1.5 bg-rose-50 px-2 py-1 rounded">⚠️ 氣溫達 34°C，高溫時段應停工</p>`;
 
                             weatherCardsHtml += `
-                                <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm relative hover:border-blue-300 transition">
-                                    <div class="flex justify-between items-center mb-2 border-b border-gray-100 pb-2">
-                                        <span class="font-extrabold text-blue-900">${rowDateStr}</span>
-                                        <span class="text-xs font-bold px-2 py-1 rounded bg-gray-100 text-gray-600">${w.heatLevel}</span>
+                                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-blue-300 transition">
+                                    <div class="flex justify-between items-center mb-2.5 border-b border-slate-100 pb-2">
+                                        <span class="font-extrabold text-slate-800">${rowDateStr}</span>
+                                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${w.heatLevel}</span>
                                     </div>
-                                    <div class="grid grid-cols-2 gap-y-2 text-sm text-gray-700">
-                                        <p>🌡 氣溫：<strong class="text-gray-900">${w.temp}°C</strong></p>
-                                        <p>💧 濕度：<strong class="text-gray-900">${w.hum}%</strong></p>
+                                    <div class="grid grid-cols-2 gap-y-2 text-sm text-slate-600">
+                                        <p>🌡️ 氣溫：<strong class="text-slate-900">${w.temp}°C</strong></p>
+                                        <p>💧 濕度：<strong class="text-slate-900">${w.hum}%</strong></p>
                                         <p class="col-span-2">🔥 熱指數：<strong class="${w.heatColor}">${w.heatIndex}</strong></p>
                                         <p class="col-span-2">💨 風速：<span class="${windStyle}">${windText}</span></p>
                                     </div>
@@ -355,9 +425,9 @@
             });
 
             if (!hasWeatherInfo) {
-                content.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">本月尚無任何氣象紀錄</p></div>`;
+                content.innerHTML = `<div class="text-center py-10"><p class="text-slate-500 font-extrabold text-lg">本月尚無任何氣象紀錄</p></div>`;
             } else {
-                content.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${weatherCardsHtml}</div>`;
+                content.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">${weatherCardsHtml}</div>`;
             }
         }
 
@@ -375,11 +445,11 @@
 
             const currentMonthDates = getCurrentMonthDates();
             if (currentMonthDates.length === 0) {
-                content.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">📅 本月尚無巡檢紀錄</p></div>`;
+                content.innerHTML = `<div class="text-center py-10"><p class="text-slate-500 font-extrabold text-lg">📅 本月尚無巡檢紀錄</p></div>`;
                 return;
             }
 
-            content.innerHTML = `<p class="text-center text-gray-500 font-bold py-10" id="defectProgress">🔄 正在掃描異常缺失 (0/${currentMonthDates.length})...</p>`;
+            content.innerHTML = `<p class="text-center text-slate-500 font-bold py-10" id="defectProgress">🔄 正在掃描異常缺失 (0/${currentMonthDates.length})...</p>`;
 
             const timestamp = new Date().getTime();
             if (questionData.length === 0) {
@@ -424,13 +494,13 @@
                         let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
                         
                         currentRecordDefectsHtml += `
-                            <div class="mt-3 p-3 bg-red-50/50 border border-red-100 rounded-lg">
-                                <p class="font-bold text-red-800 text-sm mb-1"><span class="text-red-500 mr-1">📍</span>[${q.category}] ${q.item}</p>
-                                <p class="text-sm text-gray-700 pl-5 mb-2">✍️ 說明：${note || '<span class="text-gray-400">未填寫詳細說明</span>'}</p>
+                            <div class="mt-3 p-3 bg-rose-50/60 border border-rose-100 rounded-xl">
+                                <p class="font-bold text-rose-800 text-sm mb-1"><span class="mr-1">📍</span>[${q.category}] ${q.item}</p>
+                                <p class="text-sm text-slate-700 pl-5 mb-2">✍️ 說明：${note || '<span class="text-slate-400">未填寫詳細說明</span>'}</p>
                         `;
                         if (picUrls.length > 0) {
                             currentRecordDefectsHtml += `<div class="pl-5 grid grid-cols-2 sm:grid-cols-3 gap-2">`;
-                            picUrls.forEach(u => { currentRecordDefectsHtml += `<img src="${u}" class="w-full h-24 object-cover rounded border border-gray-200 shadow-sm" crossorigin="anonymous">`; });
+                            picUrls.forEach(u => { currentRecordDefectsHtml += `<img src="${u}" class="w-full h-24 object-cover rounded-lg border border-slate-200 shadow-sm" crossorigin="anonymous">`; });
                             currentRecordDefectsHtml += `</div>`;
                         }
                         currentRecordDefectsHtml += `</div>`;
@@ -439,17 +509,17 @@
 
                 if (currentRecordDefectsHtml) {
                     defectCardsHtml += `
-                        <div class="bg-white border-l-4 border-red-500 rounded-xl p-4 shadow-sm mb-4">
-                            <div class="flex justify-between items-start border-b border-gray-100 pb-2 mb-2">
-                                <div>
-                                    <span class="font-extrabold text-gray-900 text-lg">${rowDateStr}</span>
-                                    <span class="ml-2 text-xs font-bold px-2 py-1 rounded bg-blue-50 text-blue-800">${inspector}</span>
+                        <div class="bg-white border-l-4 border-rose-500 rounded-2xl p-4 shadow-sm mb-3.5 border border-slate-200">
+                            <div class="flex justify-between items-start border-b border-slate-100 pb-2 mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-extrabold text-slate-900">${rowDateStr}</span>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">${inspector}</span>
                                 </div>
-                                <span class="text-xs bg-red-100 text-red-800 font-bold px-2 py-1 rounded">異常通報</span>
+                                <span class="text-xs bg-rose-100 text-rose-700 font-bold px-2.5 py-0.5 rounded-full">異常通報</span>
                             </div>
-                            <div class="text-sm text-gray-600 mb-2">
-                                <p>🏢 <span class="font-bold text-gray-800">${location}</span></p>
-                                <p>🔧 任務：${task}</p>
+                            <div class="text-xs sm:text-sm text-slate-600 space-y-0.5">
+                                <p>🏢 <span class="font-bold text-slate-800">${location}</span></p>
+                                <p>🔧 作業：${task}</p>
                             </div>
                             ${currentRecordDefectsHtml}
                         </div>`;
@@ -457,9 +527,9 @@
             });
 
             if (!hasDefects) {
-                content.innerHTML = `<div class="text-center py-12"><p class="text-green-600 font-extrabold text-2xl mb-2">🎉 太棒了！</p><p class="text-gray-500 font-bold">本月目前為止，所有巡檢皆無異常缺失紀錄。</p></div>`;
+                content.innerHTML = `<div class="text-center py-12"><p class="text-emerald-600 font-extrabold text-2xl mb-2">🎉 太棒了！</p><p class="text-slate-500 font-bold text-sm">本月目前為止，所有巡檢皆無異常缺失紀錄。</p></div>`;
             } else {
-                content.innerHTML = `<div class="p-2">${defectCardsHtml}</div>`;
+                content.innerHTML = `<div>${defectCardsHtml}</div>`;
             }
         }
 
@@ -476,281 +546,111 @@
             </div>
         `;
 
-        function fetchReports() {
-            const date = document.getElementById('reportDate').value; 
-            if (!date) return;
-            const reportContent = document.getElementById('reportContent'); 
-            reportContent.innerHTML = '🔄 資料同步與報表生成中，請稍候...';
-            
-            currentPdfBlob = null;
-            let dlBtn = document.getElementById('downloadPdfBtn');
-            dlBtn.innerHTML = '📤 匯出並分享 PDF 報表';
-            dlBtn.className = "w-full mt-6 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl hidden shadow-lg transition text-lg active:scale-95";
+        // 共用：渲染單筆網頁版卡片
+        function buildRecordWebHtml(row, date, includeMap = false) {
+            const getVal = (r, colName) => { for (let k in r) { if (k.replace(/\s/g, '') === colName) return r[k]; } return ''; };
+            const task = getVal(row, '作業項目');
+            let ans = {}, notes = {}; 
+            try { ans = JSON.parse(getVal(row, '檢查結果JSON') || '{}'); } catch(e){} 
+            try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch(e){}
 
-            const timestamp = new Date().getTime();
-            let loadQ = questionData.length === 0 ? fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${timestamp}`).then(text => { questionData = JSON.parse(text); }) : Promise.resolve();
+            const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
 
-            const loadReport = dayReportsCache[date] 
-                ? Promise.resolve(dayReportsCache[date])
-                : fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=getReports&date=${date}&t=${timestamp}`)
-                    .then(text => {
-                        const parsed = JSON.parse(text);
-                        dayReportsCache[date] = Array.isArray(parsed) ? parsed : [];
-                        return dayReportsCache[date];
-                    });
-
-            Promise.all([loadQ, loadReport])
-            .then(([_, data]) => {
-                if (!Array.isArray(data) || data.length === 0) { 
-                    reportContent.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">📅 ${date} 尚無任何巡檢紀錄</p><p class="text-base text-gray-400">系統中無當日資料。</p></div>`; 
-                    document.getElementById('downloadPdfBtn').classList.add('hidden'); 
-                    return; 
-                }
-                
-                let webHtml = ''; 
-                let pdfHtmlStr = ''; 
-                const getVal = (row, colName) => { for (let k in row) { if (k.replace(/\s/g, '') === colName) return row[k]; } return ''; };
-
-                for (let i = 0; i < data.length; i++) {
-                    const row = data[i]; 
-                    const task = getVal(row, '作業項目');
-                    let ans = {}, notes = {}; 
-                    try { ans = JSON.parse(getVal(row, '檢查結果JSON') || '{}'); } catch(e){} 
-                    try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch(e){}
-
-                    const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
-
-                    let weatherBlockWeb = ''; 
-                    let weatherBlockPdf = '';
-                    if (notes['_weather']) {
-                        try {
-                            let w = JSON.parse(notes['_weather']);
-                            let windText = `${w.wind} m/s`; 
-                            let windStyle = "font-bold text-gray-800"; 
-                            let pdfWindStyle = "font-weight: bold; color: #1f2937;";
-                            if (w.wind >= 10) { windText = `${w.wind} m/s (⚠️ 達強風標準)`; windStyle = "font-extrabold text-red-600"; pdfWindStyle = "font-weight: bold; color: #dc2626;"; }
-                            
-                            let heatWarningHtmlWeb = ""; 
-                            let heatWarningHtmlPdf = "";
-                            if (w.heatIndex >= 54.4 || w.temp >= 34) {
-                                heatWarningHtmlWeb += `<div class="mt-3 pt-3 border-t border-blue-200">`;
-                                if (w.heatIndex >= 54.4) heatWarningHtmlWeb += `<p class="font-bold text-red-600 text-sm">⚠ 現場熱危害風險等級達第四級時，於11時至14時高溫時段停止戶外高溫作業。</p>`;
-                                if (w.temp >= 34) heatWarningHtmlWeb += `<p class="font-bold text-red-600 text-sm mt-1">⚠️ 現場氣溫達攝氏34度時停止戶外高溫作業。</p>`;
-                                heatWarningHtmlWeb += `</div>`;
-                                
-                                if (w.heatIndex >= 54.4) heatWarningHtmlPdf += `<p style="font-size: 12px; font-weight: bold; color: #dc2626; margin: 6px 0 0 0;">⚠️ 熱危害風險等級達第四級，11時至14時停止戶外高溫作業。</p>`;
-                                if (w.temp >= 34) heatWarningHtmlPdf += `<p style="font-size: 12px; font-weight: bold; color: #dc2626; margin: 3px 0 0 0;">⚠️ 現場氣溫達攝氏34度時停止戶外高溫作業。</p>`;
-                            }
-
-                            let heatColorHex = '#6b7280';
-                            if (w.heatColor.includes('green')) heatColorHex = '#16a34a';
-                            else if (w.heatColor.includes('yellow')) heatColorHex = '#ca8a04';
-                            else if (w.heatColor.includes('orange')) heatColorHex = '#f97316';
-                            else if (w.heatColor.includes('red')) heatColorHex = '#dc2626';
-
-                            weatherBlockWeb = `
-                                <div class="bg-blue-50/70 p-4 rounded-xl mb-4 border border-blue-200 shadow-sm">
-                                    <h4 class="font-extrabold text-blue-800 text-base mb-3 flex items-center gap-2">🌤️ 現場氣象與熱危害資訊</h4>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-gray-700">
-                                        <p>🌡️ 氣溫：<span class="font-bold">${w.temp}°C</span> / 濕度：<span class="font-bold">${w.hum}%</span></p>
-                                        <p>🔥 熱指數：<span class="${w.heatColor} font-extrabold text-base">${w.heatIndex} (${w.heatLevel})</span></p>
-                                        <p class="sm:col-span-2">💨 十分鐘平均風速：<span class="${windStyle}">${windText}</span></p>
-                                    </div>
-                                    ${heatWarningHtmlWeb}
-                                </div>`;
-
-                            weatherBlockPdf = `
-                                <div class="avoid-break" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 15px; margin-bottom: 20px;">
-                                    <p style="font-size: 15px; font-weight: bold; color: #1e40af; margin: 0 0 10px 0;">🌤️ 現場氣象與熱危害資訊</p>
-                                    <p style="font-size: 14px; color: #374151; margin: 0 0 5px 0;">🌡️ 氣溫：<strong>${w.temp}°C</strong> ｜ 💧 濕度：<strong>${w.hum}%</strong></p>
-                                    <p style="font-size: 14px; color: #374151; margin: 0 0 5px 0;">🔥 熱指數：<strong style="color: ${heatColorHex};">${w.heatIndex} (${w.heatLevel})</strong></p>
-                                    <p style="font-size: 14px; color: #374151; margin: 0 0 0 0;">💨 十分鐘平均風速：<span style="${pdfWindStyle}">${windText}</span></p>
-                                    ${heatWarningHtmlPdf}
-                                </div>`;
-                        } catch(e) {}
+            let weatherBlockWeb = '';
+            if (notes['_weather']) {
+                try {
+                    let w = JSON.parse(notes['_weather']);
+                    let windText = w.wind >= 10 ? `${w.wind} m/s (⚠️ 達強風標準)` : `${w.wind} m/s`;
+                    let windStyle = w.wind >= 10 ? "font-extrabold text-rose-600" : "font-bold text-slate-800";
+                    let heatWarningHtmlWeb = "";
+                    if (w.heatIndex >= 54.4 || w.temp >= 34) {
+                        heatWarningHtmlWeb += `<div class="mt-2.5 pt-2.5 border-t border-blue-200/70 space-y-1">`;
+                        if (w.heatIndex >= 54.4) heatWarningHtmlWeb += `<p class="font-bold text-rose-600 text-xs sm:text-sm">⚠️ 現場熱危害風險等級達第四級時，於11時至14時高溫時段停止戶外高溫作業。</p>`;
+                        if (w.temp >= 34) heatWarningHtmlWeb += `<p class="font-bold text-rose-600 text-xs sm:text-sm">⚠️ 現場氣溫達攝氏34度時停止戶外高溫作業。</p>`;
+                        heatWarningHtmlWeb += `</div>`;
                     }
-
-                    let gpsStr = getVal(row, 'GPS地圖') || getVal(row, 'GPS') || ''; 
-                    let lat = "", lon = "", latLon = "";
-                    if(gpsStr.includes('query=')) { let match = gpsStr.match(/query=([^&"]+)/); if(match && match[1]) { latLon = match[1]; let parts = latLon.split(','); if(parts.length===2) { lat=parts[0].trim(); lon=parts[1].trim(); } } }
-                    else if (gpsStr.includes(',')) { latLon = gpsStr.trim(); let parts = latLon.split(','); if(parts.length===2) { lat=parts[0].trim(); lon=parts[1].trim(); } }
-                    
-                    let webMapHtml = '';
-                    if (lat && lon) { 
-                        webMapHtml = `<div class="mb-4"><p class="text-sm font-bold text-gray-600 mb-2">📍 GPS 位置：${latLon} <a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" class="text-blue-600 underline ml-2 text-xs bg-blue-50 px-2 py-1 rounded shadow-sm">🗺️ 開啟 Google 地圖</a></p><iframe class="w-full h-40 sm:h-48 rounded-lg border border-gray-300 shadow-sm" src="https://maps.google.com/maps?q=${lat},${lon}&z=16&output=embed" frameborder="0"></iframe></div>`; 
-                    }
-
-                    webHtml += `<div class="mb-8 border border-gray-300 rounded-2xl shadow-md bg-white p-5 sm:p-8">`;
-                    webHtml += `<div class="mb-4 border-b-2 border-gray-200 pb-4"><p class="text-xl font-extrabold text-gray-800 mb-1">📅 巡檢日期：${date}</p><p class="text-sm text-gray-500 font-medium">⏱ 提交時間：${getVal(row, '提交時間')}</p></div>`;
-                    webHtml += `<div class="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-200 text-base leading-relaxed"><p class="mb-1"><span class="font-bold text-blue-800">👤 巡檢員：</span>${getVal(row, '巡檢人員')}</p><p class="mb-1"><span class="font-bold text-blue-800">🔧 作業：</span>${task}</p><p><span class="font-bold text-blue-800">📍 區域：</span>${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''} <span class="text-gray-600 text-sm">(${getVal(row, '詳細位置')||''})</span></p></div>`;
-                    if(weatherBlockWeb) webHtml += weatherBlockWeb;
-                    if(webMapHtml) webHtml += webMapHtml;
-                    webHtml += `<h4 class="font-extrabold text-gray-800 text-lg border-b pb-1 mt-6 mb-4 flex items-center gap-2">📋 安全檢核項目</h4>`;
-
-                    let pageBreakClass = i > 0 ? 'pdf-page-break' : '';
-                    let currentPdfHtml = `<div class="${pageBreakClass}" style="width: 800px; padding: 20px 40px 30px 40px; font-family: sans-serif; background-color: white; color: #1f2937; margin: 0 auto;">`;
-                    currentPdfHtml += PDF_HEADER_TEMPLATE;
-                    currentPdfHtml += `
-                        <div style="margin-bottom: 20px;">
-                            <p style="font-size: 18px; font-weight: bold; margin: 0 0 5px 0;">📅 巡檢日期：${date}</p>
-                            <p style="font-size: 13px; color: #6b7280; margin: 0;">⏱️ 提交時間：${getVal(row, '提交時間')}</p>
-                        </div>
-                        <div class="avoid-break" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; margin-bottom: 20px; line-height: 1.6;">
-                            <p style="margin: 0 0 5px 0; font-size: 15px;"><strong style="color: #1d4ed8;">👤 巡檢員：</strong><strong>${getVal(row, '巡檢人員')}</strong></p>
-                            <p style="margin: 0 0 5px 0; font-size: 15px;"><strong style="color: #1d4ed8;">🔧 作業：</strong><strong>${task}</strong></p>
-                            <p style="margin: 0; font-size: 15px;"><strong style="color: #1d4ed8;">📍 區域：</strong><strong>${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''}</strong> <span style="color: #6b7280; font-size: 13px;">(${getVal(row, '詳細位置')||''})</span></p>
-                        </div>
-                    `;
-                    
-                    if (weatherBlockPdf) currentPdfHtml += weatherBlockPdf;
-                    currentPdfHtml += `<h4 style="font-size: 16px; font-weight: bold; margin-bottom: 15px; border-bottom: 2px solid #e5e7eb; padding-bottom: 5px;">📋 安全檢核項目明細：</h4>`;
-
-                    filteredQ.forEach((q) => {
-                        const qNum = q.id.replace('q', ''); 
-                        let result = ans[q.id] || getVal(row, `Q${qNum}結果`) || '未檢測';
-                        let note = notes[q.id] || getVal(row, `Q${qNum}說明`);
-                        let pic = getVal(row, `Q${qNum}照片`);
-                        let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
-
-                        let webQBlock = `<div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-base mb-4"><p class="font-extrabold text-gray-900 text-lg mb-1"><span class="text-blue-600">[${q.category}]</span> ${q.item}</p><p class="text-gray-500 mb-3 text-sm">${q.standard}</p><p class="font-bold">檢查結果：<span class="${result==='異常'?'text-red-600':(result==='正常'?'text-green-600':'text-gray-500')}">${result}</span> ${note?`<span class="text-gray-500 font-normal ml-2">(${note})</span>`:''}</p>`;
-                        if (picUrls.length > 0) { webQBlock += `<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">`; picUrls.forEach(u => { webQBlock += `<img src="${u}" class="w-full h-36 object-cover rounded-lg border shadow-sm" crossorigin="anonymous">`; }); webQBlock += `</div>`; }
-                        webQBlock += `</div>`; 
-                        webHtml += webQBlock;
-
-                        let resColor = result === '異常' ? '#dc2626' : (result === '正常' ? '#16a34a' : '#6b7280');
-                        let pdfQBlock = `
-                            <div class="avoid-break" style="background-color: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-                                <p style="font-size: 15px; font-weight: bold; margin: 0 0 5px 0;">[${q.category}] ${q.item}</p>
-                                <p style="font-size: 12px; color: #6b7280; margin: 0 0 10px 0;">${q.standard}</p>
-                                <p style="font-size: 14px; font-weight: bold; margin: 0;">檢查結果：<span style="color: ${resColor};">${result}</span> ${note?`<span style="color: #6b7280; font-weight: normal; font-size: 13px; margin-left: 8px;">(說明：${note})</span>`:''}</p>`;
-                        if (picUrls.length > 0) {
-                            pdfQBlock += `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f3f4f6; display: flex; flex-wrap: wrap; gap: 8px;">`;
-                            picUrls.forEach(u => { pdfQBlock += `<img src="${u}" style="height: 80px; border-radius: 4px; border: 1px solid #e5e7eb; object-fit: contain;" crossorigin="anonymous">`; });
-                            pdfQBlock += `</div>`;
-                        }
-                        pdfQBlock += `</div>`;
-                        currentPdfHtml += pdfQBlock;
-                    });
-
-                    let overallPics = getVal(row, '現場整體照片'); 
-                    let sigPic = getVal(row, '簽名檔') || getVal(row, '簽名') || getVal(row, '巡檢人員簽名確認');
-                    
-                    let webFooter = `<div class="mt-8"><p class="font-extrabold text-lg mb-3">📸 現場整體照片:</p>`;
-                    if (overallPics) {
-                        webFooter += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">`;
-                        overallPics.split('\n').forEach(url => {
-                            if (url.startsWith('http')) webFooter += `<img src="${url}" class="w-full aspect-square object-cover rounded-xl shadow-sm border" crossorigin="anonymous">`;
-                        });
-                        webFooter += `</div>`;
-                    } else {
-                        webFooter += `<p class="text-gray-400">無</p>`;
-                    }
-                    webFooter += `</div><div class="border-t-2 pt-5 mt-8 flex flex-col items-end gap-3"><p class="font-extrabold text-lg">巡檢人員簽名確認:</p>`;
-                    if (sigPic && sigPic.startsWith('http')) { webFooter += `<img src="${sigPic}" class="h-20 object-contain" crossorigin="anonymous">`; } else if (sigPic) { webFooter += `<p class="font-bold text-red-500">${sigPic}</p>`; } else { webFooter += `<p class="font-bold text-gray-400">未簽名</p>`; }
-                    webFooter += `</div></div>`; 
-                    webHtml += webFooter;
-
-                    let pdfFooter = `
-                        <div class="avoid-break" style="margin-top: 20px; border-top: 2px solid #e5e7eb; padding-top: 20px;">
-                            <p style="font-size: 15px; font-weight: bold; margin: 0 0 10px 0;">📸 現場整體照片:</p>
-                            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">`;
-                    if (overallPics) { overallPics.split('\n').forEach(url => { if(url.startsWith('http')) pdfFooter += `<img src="${url}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb;" crossorigin="anonymous">`; }); } else { pdfFooter += `<p style="font-size: 12px; color: #9ca3af;">無</p>`; }
-                    pdfFooter += `</div>
-                            <div style="text-align: right; padding-right: 20px;">
-                                <p style="font-size: 15px; font-weight: bold; margin: 0 0 10px 0;">巡檢人員簽名確認:</p>`;
-                    if (sigPic && sigPic.startsWith('http')) { pdfFooter += `<img src="${sigPic}" style="height: 70px; object-fit: contain; margin-left: auto;" crossorigin="anonymous">`; } else if (sigPic) { pdfFooter += `<p style="font-size: 12px; font-weight: bold; color: #dc2626; margin: 0;">${sigPic}</p>`; } else { pdfFooter += `<p style="font-size: 12px; font-weight: bold; color: #9ca3af; margin: 0;">未簽名</p>`; }
-                    pdfFooter += `</div></div></div>`; 
-
-                    currentPdfHtml += pdfFooter;
-                    pdfHtmlStr += currentPdfHtml;
-                }
-
-                document.getElementById('reportContent').innerHTML = webHtml;
-                document.getElementById('pdfExportContainer').innerHTML = pdfHtmlStr;
-                document.getElementById('downloadPdfBtn').classList.remove('hidden');
-            }).catch(err => { 
-                console.error(err);
-                document.getElementById('reportContent').innerHTML = `<p class="text-red-500 font-bold">⚠️ 連線或讀取失敗，請重新選擇日期或檢查網路。</p>`; 
-            });
-        }
-
-        function downloadAdminReport() {
-            try {
-                if (typeof html2pdf === 'undefined') { alert("⚠️ PDF 轉換引擎尚未載入！"); return; }
-                const btn = document.getElementById('downloadPdfBtn');
-                if (currentPdfBlob) { triggerShareOrDownload(); return; }
-
-                const date = document.getElementById('reportDate').value;
-                const pdfContainer = document.getElementById('pdfExportContainer');
-                const loadingOverlay = document.getElementById('loadingOverlay');
-                const adminSection = document.getElementById('adminSection');
-                const mainBody = document.getElementById('mainBody');
-                
-                loadingOverlay.classList.remove('hidden');
-                loadingOverlay.classList.add('flex');
-                btn.innerHTML = '🔄 PDF 產生準備中...';
-
-                const originalClasses = mainBody.className;
-                mainBody.className = "bg-white m-0 p-0 block text-left";
-                adminSection.style.display = 'none';
-
-                pdfContainer.style.display = 'block';
-                pdfContainer.style.position = 'relative';
-                pdfContainer.style.margin = '0';
-                window.scrollTo(0, 0);
-
-                setTimeout(() => {
-                    const opt = {
-                        margin: [10, 0, 10, 0], 
-                        filename: `信實集團_職安巡檢日報表_${date}.pdf`, 
-                        image: { type: 'jpeg', quality: 1.0 }, 
-                        html2canvas: { scale: 2, useCORS: true, logging: false }, 
-                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                        pagebreak: { mode: 'css', before: '.pdf-page-break', avoid: '.avoid-break' } 
-                    };
-                    
-                    html2pdf().set(opt).from(pdfContainer).outputPdf('blob').then(function(pdfBlob) {
-                        currentPdfBlob = pdfBlob; 
-                        currentPdfFileName = `信實集團_職安巡檢日報表_${date}.pdf`;
-                        
-                        pdfContainer.style.display = 'none';
-                        mainBody.className = originalClasses;
-                        adminSection.style.display = 'block';
-                        
-                        loadingOverlay.classList.add('hidden'); 
-                        loadingOverlay.classList.remove('flex');
-                        
-                        btn.innerHTML = '✅ 報表已就緒！點擊這裡 分享 / 下載';
-                        btn.className = "w-full mt-6 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition text-lg active:scale-95 animate-pulse";
-                        triggerShareOrDownload();
-                    }).catch(err => {
-                        pdfContainer.style.display = 'none';
-                        mainBody.className = originalClasses;
-                        adminSection.style.display = 'block';
-                        loadingOverlay.classList.add('hidden'); 
-                        loadingOverlay.classList.remove('flex');
-                        alert("產出過程發生錯誤，請稍後重試。");
-                    });
-                }, 1000); 
-            } catch (e) { alert("執行發生例外錯誤：" + e.message); }
-        }
-
-        function triggerShareOrDownload() {
-            const file = new File([currentPdfBlob], currentPdfFileName, { type: 'application/pdf' });
-            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-
-            if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-                navigator.share({ files: [file] }).catch(err => console.log('分享取消或失敗:', err));
-            } else {
-                const url = URL.createObjectURL(currentPdfBlob); 
-                const a = document.createElement('a'); 
-                a.href = url; 
-                a.download = currentPdfFileName; 
-                document.body.appendChild(a); 
-                a.click(); 
-                document.body.removeChild(a); 
-                setTimeout(() => URL.revokeObjectURL(url), 100);
+                    weatherBlockWeb = `
+                        <div class="bg-blue-50/70 p-4 rounded-2xl mb-4 border border-blue-100 text-sm text-slate-700">
+                            <h4 class="font-extrabold text-blue-900 text-sm sm:text-base mb-2.5 flex items-center gap-1.5">🌤️ 現場氣象與熱危害資訊</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <p>🌡️ 氣溫：<strong class="text-slate-900">${w.temp}°C</strong> / 濕度：<strong class="text-slate-900">${w.hum}%</strong></p>
+                                <p>🔥 熱指數：<strong class="${w.heatColor}">${w.heatIndex} (${w.heatLevel})</strong></p>
+                                <p class="sm:col-span-2">💨 十分鐘平均風速：<span class="${windStyle}">${windText}</span></p>
+                            </div>
+                            ${heatWarningHtmlWeb}
+                        </div>`;
+                } catch(e) {}
             }
+
+            let webMapHtml = '';
+            if (includeMap) {
+                let gpsStr = getVal(row, 'GPS地圖') || getVal(row, 'GPS') || ''; 
+                let lat = "", lon = "", latLon = "";
+                if(gpsStr.includes('query=')) { let match = gpsStr.match(/query=([^&"]+)/); if(match && match[1]) { latLon = match[1]; let parts = latLon.split(','); if(parts.length===2) { lat=parts[0].trim(); lon=parts[1].trim(); } } }
+                else if (gpsStr.includes(',')) { latLon = gpsStr.trim(); let parts = latLon.split(','); if(parts.length===2) { lat=parts[0].trim(); lon=parts[1].trim(); } }
+                if (lat && lon) { 
+                    webMapHtml = `<div class="mb-4"><p class="text-xs sm:text-sm font-bold text-slate-600 mb-2 flex flex-wrap items-center gap-2"><span>📍 GPS：${latLon}</span><a href="https://www.google.com/maps/search/?api=1&query=${lat},${lon}" target="_blank" class="text-blue-600 hover:underline text-xs bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-100">🗺️ 開啟地圖</a></p><iframe class="w-full h-40 sm:h-48 rounded-xl border border-slate-200 shadow-sm" src="https://maps.google.com/maps?q=${lat},${lon}&z=16&output=embed" frameborder="0"></iframe></div>`; 
+                }
+            }
+
+            let html = `<div class="mb-6 border border-slate-200 rounded-2xl shadow-sm bg-white p-4 sm:p-6 overflow-hidden">`;
+            html += `<div class="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-slate-100 pb-3.5">
+                        <div>
+                            <p class="text-lg sm:text-xl font-extrabold text-slate-900">📅 ${date}</p>
+                            <p class="text-xs text-slate-400 font-medium mt-0.5">⏱️ 提交時間：${getVal(row, '提交時間')}</p>
+                        </div>
+                        <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-100">👤 ${getVal(row, '巡檢人員')}</span>
+                     </div>`;
+            html += `<div class="bg-slate-50 p-3.5 sm:p-4 rounded-xl mb-4 border border-slate-100 text-sm sm:text-base space-y-1.5">
+                        <p><span class="font-bold text-slate-500">🔧 作業項目：</span><span class="font-extrabold text-slate-900">${task}</span></p>
+                        <p><span class="font-bold text-slate-500">📍 巡檢區域：</span><span class="font-bold text-slate-800">${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''}</span> <span class="text-slate-500 text-xs sm:text-sm">(${getVal(row, '詳細位置')||''})</span></p>
+                     </div>`;
+            if (weatherBlockWeb) html += weatherBlockWeb;
+            if (webMapHtml) html += webMapHtml;
+            html += `<h4 class="font-extrabold text-slate-800 text-base sm:text-lg border-b border-slate-100 pb-2 mt-5 mb-3.5 flex items-center gap-1.5">📋 安全檢核項目</h4>`;
+
+            filteredQ.forEach((q) => {
+                const qNum = q.id.replace('q', ''); 
+                let result = ans[q.id] || getVal(row, `Q${qNum}結果`) || '未檢測';
+                let note = notes[q.id] || getVal(row, `Q${qNum}說明`);
+                let pic = getVal(row, `Q${qNum}照片`);
+                let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
+                let badgeClass = result === '異常' ? 'bg-rose-100 text-rose-700' : (result === '正常' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500');
+
+                html += `<div class="bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70 text-sm sm:text-base mb-3">
+                            <p class="font-extrabold text-slate-900 mb-1"><span class="text-blue-600">[${q.category}]</span> ${q.item}</p>
+                            <p class="text-slate-500 mb-2.5 text-xs sm:text-sm leading-relaxed">${q.standard}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${badgeClass}">${result}</span>
+                                ${note ? `<span class="text-slate-600 text-xs sm:text-sm">說明：${note}</span>` : ''}
+                            </div>`;
+                if (picUrls.length > 0) {
+                    html += `<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">`;
+                    picUrls.forEach(u => { html += `<img src="${u}" class="w-full h-36 object-cover rounded-xl border border-slate-200 shadow-sm" crossorigin="anonymous">`; });
+                    html += `</div>`;
+                }
+                html += `</div>`;
+            });
+
+            let overallPics = getVal(row, '現場整體照片'); 
+            let sigPic = getVal(row, '簽名檔') || getVal(row, '簽名') || getVal(row, '巡檢人員簽名確認');
+            
+            html += `<div class="mt-6"><p class="font-extrabold text-slate-800 text-base mb-2.5">📸 現場整體照片</p>`;
+            if (overallPics) {
+                html += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">`;
+                overallPics.split('\n').forEach(url => {
+                    if (url.startsWith('http')) html += `<img src="${url}" class="w-full aspect-square object-cover rounded-xl shadow-sm border border-slate-200" crossorigin="anonymous">`;
+                });
+                html += `</div>`;
+            } else {
+                html += `<p class="text-slate-400 text-sm">無</p>`;
+            }
+            html += `</div><div class="border-t border-slate-200 pt-4 mt-6 flex flex-col items-end gap-2"><p class="font-extrabold text-slate-700 text-sm">巡檢人員簽名確認</p>`;
+            if (sigPic && sigPic.startsWith('http')) { html += `<img src="${sigPic}" class="h-20 object-contain" crossorigin="anonymous">`; }
+            else { html += `<p class="font-bold text-slate-400 text-sm">${sigPic || '未簽名'}</p>`; }
+            html += `</div></div>`;
+
+            return html;
         }
 
         // 共用：組裝單筆巡檢紀錄的 PDF HTML
@@ -853,11 +753,156 @@
             return html;
         }
 
-        // 🚀 匯出整個月每日的巡檢報表 (PDF)
+        function fetchReports() {
+            const date = document.getElementById('reportDate').value; 
+            if (!date) return;
+            const reportContent = document.getElementById('reportContent'); 
+            reportContent.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-8 text-center text-slate-500 font-bold">🔄 資料同步與報表生成中，請稍候...</div>`;
+            
+            currentPdfBlob = null;
+            let dlBtn = document.getElementById('downloadPdfBtn');
+            dlBtn.innerHTML = '📤 匯出並分享 PDF 報表';
+            dlBtn.className = "w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold py-4 rounded-2xl hidden shadow-lg shadow-emerald-600/20 transition text-base sm:text-lg active:scale-95";
+
+            const timestamp = new Date().getTime();
+            let loadQ = questionData.length === 0 ? fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${timestamp}`).then(text => { questionData = JSON.parse(text); }) : Promise.resolve();
+
+            const loadReport = dayReportsCache[date] 
+                ? Promise.resolve(dayReportsCache[date])
+                : fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=getReports&date=${date}&t=${timestamp}`)
+                    .then(text => {
+                        const parsed = JSON.parse(text);
+                        dayReportsCache[date] = Array.isArray(parsed) ? parsed : [];
+                        return dayReportsCache[date];
+                    });
+
+            Promise.all([loadQ, loadReport])
+            .then(([_, data]) => {
+                if (!Array.isArray(data) || data.length === 0) { 
+                    reportContent.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-2xl text-center py-10"><p class="text-slate-500 font-extrabold text-lg mb-1">📅 ${date} 尚無任何巡檢紀錄</p><p class="text-xs sm:text-sm text-slate-400">請點選日曆上的綠點日期，或使用上方條件搜尋。</p></div>`; 
+                    dlBtn.classList.add('hidden'); 
+                    return; 
+                }
+                
+                let webHtml = ''; 
+                let pdfHtmlStr = ''; 
+                data.forEach((row, i) => {
+                    webHtml += buildRecordWebHtml(row, date, true);
+                    pdfHtmlStr += buildRecordPdfHtml(row, date, i === 0);
+                });
+
+                reportContent.innerHTML = webHtml;
+                document.getElementById('pdfExportContainer').innerHTML = pdfHtmlStr;
+                dlBtn.classList.remove('hidden');
+            }).catch(err => { 
+                console.error(err);
+                reportContent.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center text-rose-600 font-bold">⚠️ 連線或讀取失敗，請重新選擇日期或檢查網路。</div>`; 
+            });
+        }
+
+        function resetSearchFilters() {
+            document.getElementById('filterInspector').value = '';
+            document.getElementById('filterMajor').value = '';
+            document.getElementById('filterMinor').value = '';
+            document.getElementById('filterTask').value = '';
+            fetchReports();
+        }
+
+        // 🔍 依條件搜尋（支援本月或全年）
+        async function runSearch() {
+            const fInspector = document.getElementById('filterInspector').value.trim();
+            const fMajor = document.getElementById('filterMajor').value;
+            const fMinor = document.getElementById('filterMinor').value;
+            const fTask = document.getElementById('filterTask').value;
+
+            if (!fInspector && !fMajor && !fMinor && !fTask) {
+                alert('⚠️ 請至少輸入或選擇一項搜尋條件！');
+                return;
+            }
+
+            const isYear = searchScope === 'year';
+            const scopeLabel = isYear ? `${calYear} 全年` : `${calYear}年${calMonth + 1}月`;
+            const targetDates = (isYear ? getCurrentYearDates() : getCurrentMonthDates()).sort().reverse();
+            const reportContent = document.getElementById('reportContent');
+            const dlBtn = document.getElementById('downloadPdfBtn');
+            currentPdfBlob = null;
+            dlBtn.classList.add('hidden');
+
+            if (targetDates.length === 0) {
+                reportContent.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-2xl text-center py-10"><p class="text-slate-500 font-extrabold text-lg">📅 ${scopeLabel} 尚無巡檢紀錄</p></div>`;
+                return;
+            }
+
+            reportContent.innerHTML = `<div class="bg-blue-50 border border-blue-200 rounded-2xl p-8 text-center text-blue-700 font-bold" id="searchProgress">🔄 正在比對 ${scopeLabel} 資料 (0/${targetDates.length})...</div>`;
+
+            if (questionData.length === 0) {
+                try {
+                    const qRes = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${Date.now()}`);
+                    questionData = JSON.parse(qRes);
+                } catch (e) {}
+            }
+
+            const getVal = (row, colName) => { for (let k in row) { if (k.replace(/\s/g, '') === colName) return row[k]; } return ''; };
+            const matchedRecords = [];
+
+            for (let i = 0; i < targetDates.length; i++) {
+                const d = targetDates[i];
+                const prog = document.getElementById('searchProgress');
+                if (prog) prog.textContent = `🔄 正在比對 ${scopeLabel} 資料 (${i + 1}/${targetDates.length})...`;
+
+                if (!dayReportsCache[d]) {
+                    try {
+                        const res = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=getReports&date=${d}&t=${Date.now()}`);
+                        const parsed = JSON.parse(res);
+                        dayReportsCache[d] = Array.isArray(parsed) ? parsed : [];
+                    } catch (e) {
+                        dayReportsCache[d] = [];
+                    }
+                    await new Promise(r => setTimeout(r, 60));
+                }
+
+                dayReportsCache[d].forEach(row => {
+                    const inspector = getVal(row, '巡檢人員');
+                    const major = getVal(row, '航廈') || getVal(row, '大項區域') || '';
+                    const minor = getVal(row, '區域') || getVal(row, '小項區域') || '';
+                    const task = getVal(row, '作業項目');
+
+                    const matchInspector = !fInspector || inspector.includes(fInspector);
+                    const matchMajor = !fMajor || major.includes(fMajor);
+                    const matchMinor = !fMinor || minor === fMinor;
+                    const matchTask = !fTask || task.includes(fTask);
+
+                    if (matchInspector && matchMajor && matchMinor && matchTask) {
+                        matchedRecords.push({ date: d, row });
+                    }
+                });
+            }
+
+            if (matchedRecords.length === 0) {
+                reportContent.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-2xl text-center py-10"><p class="text-slate-500 font-extrabold text-lg mb-1">🔍 ${scopeLabel} 查無符合條件的紀錄</p><p class="text-xs sm:text-sm text-slate-400">請調整篩選條件或切換其他月份／年度再試。</p></div>`;
+                return;
+            }
+
+            let webHtml = `<div class="mb-4 p-3.5 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl text-blue-900 font-extrabold text-center text-sm sm:text-base">✅ ${scopeLabel} 共找到 ${matchedRecords.length} 筆符合條件的巡檢紀錄</div>`;
+            let pdfHtmlStr = '';
+
+            matchedRecords.forEach(({ date, row }, idx) => {
+                webHtml += buildRecordWebHtml(row, date, false);
+                pdfHtmlStr += buildRecordPdfHtml(row, date, idx === 0);
+            });
+
+            reportContent.innerHTML = webHtml;
+            document.getElementById('pdfExportContainer').innerHTML = pdfHtmlStr;
+            dlBtn.innerHTML = `📤 匯出篩選結果 PDF (${matchedRecords.length} 筆)`;
+            dlBtn.className = "w-full bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-emerald-600/20 transition text-base sm:text-lg active:scale-95";
+            dlBtn.classList.remove('hidden');
+        }
+
+        // 📦 匯出整個月每日的巡檢報表 (PDF)
         async function exportMonthlyPdf() {
             if (typeof html2pdf === 'undefined') { alert("⚠️ PDF 轉換引擎尚未載入！"); return; }
 
-            const monthDates = getCurrentMonthDates().sort(); // 依日期由小到大排序
+            const monthDates = getCurrentMonthDates().sort();
             if (monthDates.length === 0) {
                 alert(`📅 ${calYear}年${calMonth + 1}月 尚無任何巡檢紀錄可供匯出。`);
                 return;
@@ -877,13 +922,11 @@
             if (loadingSubText) loadingSubText.textContent = `正在同步 ${monthStr} 題庫與巡檢資料...`;
 
             try {
-                // 1. 確保題庫已載入
                 if (questionData.length === 0) {
                     const qRes = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${Date.now()}`);
                     questionData = JSON.parse(qRes);
                 }
 
-                // 2. 逐日抓取並組裝整月 PDF HTML
                 let monthlyPdfHtml = '';
                 let recordCount = 0;
 
@@ -917,7 +960,6 @@
 
                 if (loadingSubText) loadingSubText.textContent = `共 ${recordCount} 筆巡檢紀錄，正在繪製整月 PDF，請稍候...`;
 
-                // 3. 切換純白畫布並產出 PDF
                 mainBody.className = "bg-white m-0 p-0 block text-left";
                 adminSection.style.display = 'none';
                 pdfContainer.innerHTML = monthlyPdfHtml;
@@ -926,7 +968,6 @@
                 pdfContainer.style.margin = '0';
                 window.scrollTo(0, 0);
 
-                // 等待圖片載入完成再截圖
                 await new Promise(r => setTimeout(r, 1500));
 
                 const fileName = `信實集團_職安巡檢月報表_${monthStr}.pdf`;
@@ -941,7 +982,6 @@
 
                 const pdfBlob = await html2pdf().set(opt).from(pdfContainer).outputPdf('blob');
 
-                // 4. 還原畫面與單日暫存
                 pdfContainer.style.display = 'none';
                 pdfContainer.innerHTML = originalPdfHtml;
                 mainBody.className = originalClasses;
@@ -950,7 +990,6 @@
                 loadingOverlay.classList.remove('flex');
                 if (loadingSubText) loadingSubText.textContent = '系統排版中，請勿關閉網頁...';
 
-                // 5. 觸發分享或下載
                 const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
                 const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
                 if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -977,162 +1016,82 @@
             }
         }
 
+        function downloadAdminReport() {
+            try {
+                if (typeof html2pdf === 'undefined') { alert("⚠️ PDF 轉換引擎尚未載入！"); return; }
+                const btn = document.getElementById('downloadPdfBtn');
+                if (currentPdfBlob) { triggerShareOrDownload(); return; }
 
-        // 🔄 重置搜尋條件並回到單日顯示
-        function resetSearchFilters() {
-            document.getElementById('filterInspector').value = '';
-            document.getElementById('filterMajor').value = '';
-            document.getElementById('filterMinor').value = '';
-            document.getElementById('filterTask').value = '';
-            fetchReports();
+                const date = document.getElementById('reportDate').value;
+                const pdfContainer = document.getElementById('pdfExportContainer');
+                const loadingOverlay = document.getElementById('loadingOverlay');
+                const adminSection = document.getElementById('adminSection');
+                const mainBody = document.getElementById('mainBody');
+                
+                loadingOverlay.classList.remove('hidden');
+                loadingOverlay.classList.add('flex');
+                btn.innerHTML = '🔄 PDF 產生準備中...';
+
+                const originalClasses = mainBody.className;
+                mainBody.className = "bg-white m-0 p-0 block text-left";
+                adminSection.style.display = 'none';
+
+                pdfContainer.style.display = 'block';
+                pdfContainer.style.position = 'relative';
+                pdfContainer.style.margin = '0';
+                window.scrollTo(0, 0);
+
+                setTimeout(() => {
+                    const opt = {
+                        margin: [10, 0, 10, 0], 
+                        filename: `信實集團_職安巡檢日報表_${date}.pdf`, 
+                        image: { type: 'jpeg', quality: 1.0 }, 
+                        html2canvas: { scale: 2, useCORS: true, logging: false }, 
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                        pagebreak: { mode: 'css', before: '.pdf-page-break', avoid: '.avoid-break' } 
+                    };
+                    
+                    html2pdf().set(opt).from(pdfContainer).outputPdf('blob').then(function(pdfBlob) {
+                        currentPdfBlob = pdfBlob; 
+                        currentPdfFileName = `信實集團_職安巡檢日報表_${date}.pdf`;
+                        
+                        pdfContainer.style.display = 'none';
+                        mainBody.className = originalClasses;
+                        adminSection.style.display = 'block';
+                        
+                        loadingOverlay.classList.add('hidden'); 
+                        loadingOverlay.classList.remove('flex');
+                        
+                        btn.innerHTML = '✅ 報表已就緒！點擊這裡 分享 / 下載';
+                        btn.className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg transition text-base sm:text-lg active:scale-95 animate-pulse";
+                        triggerShareOrDownload();
+                    }).catch(err => {
+                        pdfContainer.style.display = 'none';
+                        mainBody.className = originalClasses;
+                        adminSection.style.display = 'block';
+                        loadingOverlay.classList.add('hidden'); 
+                        loadingOverlay.classList.remove('flex');
+                        alert("產出過程發生錯誤，請稍後重試。");
+                    });
+                }, 1000); 
+            } catch (e) { alert("執行發生例外錯誤：" + e.message); }
         }
 
-        // 🔍 依條件搜尋整個月的巡檢紀錄
-        async function runMonthlySearch() {
-            const fInspector = document.getElementById('filterInspector').value.trim();
-            const fMajor = document.getElementById('filterMajor').value;
-            const fMinor = document.getElementById('filterMinor').value;
-            const fTask = document.getElementById('filterTask').value;
+        function triggerShareOrDownload() {
+            const file = new File([currentPdfBlob], currentPdfFileName, { type: 'application/pdf' });
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
-            if (!fInspector && !fMajor && !fMinor && !fTask) {
-                alert('⚠️ 請至少輸入或選擇一項搜尋條件！');
-                return;
-            }
-
-            const monthDates = getCurrentMonthDates().sort().reverse(); // 由新到舊排序
-            const reportContent = document.getElementById('reportContent');
-            const dlBtn = document.getElementById('downloadPdfBtn');
-            currentPdfBlob = null;
-            dlBtn.classList.add('hidden');
-
-            if (monthDates.length === 0) {
-                reportContent.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl">📅 ${calYear}年${calMonth + 1}月 尚無巡檢紀錄</p></div>`;
-                return;
-            }
-
-            reportContent.innerHTML = `<p class="text-center text-blue-700 font-bold py-10" id="searchProgress">🔄 正在比對本月資料 (0/${monthDates.length})...</p>`;
-
-            // 確保題庫已載入
-            if (questionData.length === 0) {
-                try {
-                    const qRes = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${Date.now()}`);
-                    questionData = JSON.parse(qRes);
-                } catch (e) {}
-            }
-
-            const getVal = (row, colName) => { for (let k in row) { if (k.replace(/\s/g, '') === colName) return row[k]; } return ''; };
-            const matchedRecords = [];
-
-            for (let i = 0; i < monthDates.length; i++) {
-                const d = monthDates[i];
-                const prog = document.getElementById('searchProgress');
-                if (prog) prog.textContent = `🔄 正在比對本月資料 (${i + 1}/${monthDates.length})...`;
-
-                if (!dayReportsCache[d]) {
-                    try {
-                        const res = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=getReports&date=${d}&t=${Date.now()}`);
-                        const parsed = JSON.parse(res);
-                        dayReportsCache[d] = Array.isArray(parsed) ? parsed : [];
-                    } catch (e) {
-                        dayReportsCache[d] = [];
-                    }
-                    await new Promise(r => setTimeout(r, 60));
-                }
-
-                dayReportsCache[d].forEach(row => {
-                    const inspector = getVal(row, '巡檢人員');
-                    const major = getVal(row, '航廈') || getVal(row, '大項區域') || '';
-                    const minor = getVal(row, '區域') || getVal(row, '小項區域') || '';
-                    const task = getVal(row, '作業項目');
-
-                    const matchInspector = !fInspector || inspector.includes(fInspector);
-                    const matchMajor = !fMajor || major.includes(fMajor);
-                    const matchMinor = !fMinor || minor === fMinor;
-                    const matchTask = !fTask || task.includes(fTask);
-
-                    if (matchInspector && matchMajor && matchMinor && matchTask) {
-                        matchedRecords.push({ date: d, row });
-                    }
-                });
-            }
-
-            if (matchedRecords.length === 0) {
-                reportContent.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">🔍 查無符合條件的巡檢紀錄</p><p class="text-sm text-gray-400">請調整篩選條件或切換其他月份再試。</p></div>`;
-                return;
-            }
-
-            let webHtml = `<div class="mb-5 p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 font-extrabold text-center">✅ 共找到 ${matchedRecords.length} 筆符合條件的巡檢紀錄</div>`;
-            let pdfHtmlStr = '';
-
-            matchedRecords.forEach(({ date, row }, idx) => {
-                const task = getVal(row, '作業項目');
-                let ans = {}, notes = {};
-                try { ans = JSON.parse(getVal(row, '檢查結果JSON') || '{}'); } catch (e) {}
-                try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch (e) {}
-                const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
-
-                // 氣象區塊
-                let weatherBlockWeb = '';
-                if (notes['_weather']) {
-                    try {
-                        let w = JSON.parse(notes['_weather']);
-                        let windText = w.wind >= 10 ? `${w.wind} m/s (⚠️ 達強風標準)` : `${w.wind} m/s`;
-                        let windStyle = w.wind >= 10 ? "font-extrabold text-red-600" : "font-bold text-gray-800";
-                        weatherBlockWeb = `
-                            <div class="bg-blue-50/70 p-4 rounded-xl mb-4 border border-blue-200 shadow-sm text-sm text-gray-700">
-                                <h4 class="font-extrabold text-blue-800 text-base mb-2">🌤️ 現場氣象與熱危害資訊</h4>
-                                <p>🌡️ 氣溫：<strong>${w.temp}°C</strong> / 濕度：<strong>${w.hum}%</strong> ｜ 🔥 熱指數：<strong class="${w.heatColor}">${w.heatIndex} (${w.heatLevel})</strong></p>
-                                <p class="mt-1">💨 十分鐘平均風速：<span class="${windStyle}">${windText}</span></p>
-                            </div>`;
-                    } catch (e) {}
-                }
-
-                webHtml += `<div class="mb-8 border border-gray-300 rounded-2xl shadow-md bg-white p-5 sm:p-8">`;
-                webHtml += `<div class="mb-4 border-b-2 border-gray-200 pb-4"><p class="text-xl font-extrabold text-gray-800 mb-1">📅 巡檢日期：${date}</p><p class="text-sm text-gray-500 font-medium">⏱ 提交時間：${getVal(row, '提交時間')}</p></div>`;
-                webHtml += `<div class="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-200 text-base leading-relaxed"><p class="mb-1"><span class="font-bold text-blue-800">👤 巡檢員：</span>${getVal(row, '巡檢人員')}</p><p class="mb-1"><span class="font-bold text-blue-800">🔧 作業：</span>${task}</p><p><span class="font-bold text-blue-800">📍 區域：</span>${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''} <span class="text-gray-600 text-sm">(${getVal(row, '詳細位置')||''})</span></p></div>`;
-                if (weatherBlockWeb) webHtml += weatherBlockWeb;
-                webHtml += `<h4 class="font-extrabold text-gray-800 text-lg border-b pb-1 mt-6 mb-4">📋 安全檢核項目</h4>`;
-
-                filteredQ.forEach(q => {
-                    const qNum = q.id.replace('q', '');
-                    let result = ans[q.id] || getVal(row, `Q${qNum}結果`) || '未檢測';
-                    let note = notes[q.id] || getVal(row, `Q${qNum}說明`);
-                    let pic = getVal(row, `Q${qNum}照片`);
-                    let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
-                    webHtml += `<div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-base mb-4"><p class="font-extrabold text-gray-900 text-lg mb-1"><span class="text-blue-600">[${q.category}]</span> ${q.item}</p><p class="text-gray-500 mb-3 text-sm">${q.standard}</p><p class="font-bold">檢查結果：<span class="${result==='異常'?'text-red-600':(result==='正常'?'text-green-600':'text-gray-500')}">${result}</span> ${note?`<span class="text-gray-500 font-normal ml-2">(${note})</span>`:''}</p>`;
-                    if (picUrls.length > 0) {
-                        webHtml += `<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">`;
-                        picUrls.forEach(u => { webHtml += `<img src="${u}" class="w-full h-36 object-cover rounded-lg border shadow-sm" crossorigin="anonymous">`; });
-                        webHtml += `</div>`;
-                    }
-                    webHtml += `</div>`;
-                });
-
-                let overallPics = getVal(row, '現場整體照片');
-                let sigPic = getVal(row, '簽名檔') || getVal(row, '簽名') || getVal(row, '巡檢人員簽名確認');
-                webHtml += `<div class="mt-8"><p class="font-extrabold text-lg mb-3">📸 現場整體照片:</p>`;
-                if (overallPics) {
-                    webHtml += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">`;
-                    overallPics.split('\n').forEach(url => { if (url.startsWith('http')) webHtml += `<img src="${url}" class="w-full aspect-square object-cover rounded-xl shadow-sm border" crossorigin="anonymous">`; });
-                    webHtml += `</div>`;
-                } else { webHtml += `<p class="text-gray-400">無</p>`; }
-                webHtml += `</div><div class="border-t-2 pt-5 mt-8 flex flex-col items-end gap-3"><p class="font-extrabold text-lg">巡檢人員簽名確認:</p>`;
-                if (sigPic && sigPic.startsWith('http')) { webHtml += `<img src="${sigPic}" class="h-20 object-contain" crossorigin="anonymous">`; }
-                else { webHtml += `<p class="font-bold text-gray-400">${sigPic || '未簽名'}</p>`; }
-                webHtml += `</div></div>`;
-
-                // 同步組裝 PDF（複用 buildRecordPdfHtml）
-                if (typeof buildRecordPdfHtml === 'function') {
-                    pdfHtmlStr += buildRecordPdfHtml(row, date, idx === 0);
-                }
-            });
-
-            reportContent.innerHTML = webHtml;
-            if (pdfHtmlStr) {
-                document.getElementById('pdfExportContainer').innerHTML = pdfHtmlStr;
-                dlBtn.innerHTML = `📤 匯出篩選結果 PDF (${matchedRecords.length} 筆)`;
-                dlBtn.className = "w-full mt-6 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg transition text-lg active:scale-95";
-                dlBtn.classList.remove('hidden');
+            if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file] }).catch(err => console.log('分享取消或失敗:', err));
+            } else {
+                const url = URL.createObjectURL(currentPdfBlob); 
+                const a = document.createElement('a'); 
+                a.href = url; 
+                a.download = currentPdfFileName; 
+                document.body.appendChild(a); 
+                a.click(); 
+                document.body.removeChild(a); 
+                setTimeout(() => URL.revokeObjectURL(url), 100);
             }
         }
     </script>
