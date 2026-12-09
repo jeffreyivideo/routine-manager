@@ -104,6 +104,43 @@
                 </div>
             </div>
         </div>
+
+        <!-- 🔍 新增：本月多條件搜尋面板 -->
+        <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 mb-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-extrabold text-blue-900 text-base flex items-center gap-1.5">🔍 條件篩選查詢（搜尋本月紀錄）</h3>
+                <button onclick="resetSearchFilters()" class="text-xs font-bold text-gray-500 hover:text-red-600 bg-white px-2.5 py-1 rounded-lg border border-gray-200 transition active:scale-95">🔄 重置條件</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+                <input type="text" id="filterInspector" placeholder="👤 巡檢人姓名" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
+                <select id="filterMajor" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
+                    <option value="">🏢 全部航廈</option>
+                    <option value="T1航廈">T1 航廈</option>
+                    <option value="T2航廈">T2 航廈</option>
+                    <option value="T3航廈">T3 航廈</option>
+                    <option value="航站外圍道路">航站外圍道路</option>
+                </select>
+                <select id="filterMinor" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
+                    <option value="">📍 全部區域</option>
+                    <option value="管制區">管制區</option>
+                    <option value="非管制區">非管制區</option>
+                </select>
+                <select id="filterTask" class="px-3 py-2 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 outline-none focus:border-blue-500">
+                    <option value="">🔧 全部作業項目</option>
+                    <option value="廁所/地面清潔">廁所/地面清潔</option>
+                    <option value="洗地打蠟">洗地打蠟</option>
+                    <option value="玻璃與設施除塵">玻璃與設施除塵</option>
+                    <option value="其他清潔作業">其他清潔作業</option>
+                    <option value="高處作業(A字梯)">高處作業 (A字梯)</option>
+                    <option value="高空工作車/升降平台">高空工作車/升降平台</option>
+                    <option value="吊籠作業">吊籠作業</option>
+                    <option value="臨路作業">臨路作業</option>
+                </select>
+            </div>
+            <button onclick="runMonthlySearch()" class="w-full mt-3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition active:scale-[0.98]">
+                🔍 執行本月條件搜尋
+            </button>
+        </div>
         
         <div id="reportContent" class="bg-white p-4 sm:p-6 rounded-xl border min-h-[200px] text-gray-700 shadow-inner">
             請選擇日期並點擊查詢。
@@ -937,6 +974,165 @@
                 loadingOverlay.classList.add('hidden');
                 loadingOverlay.classList.remove('flex');
                 alert("整月報表產出失敗，若當月照片數量非常多，建議改用電腦瀏覽器匯出。");
+            }
+        }
+
+
+        // 🔄 重置搜尋條件並回到單日顯示
+        function resetSearchFilters() {
+            document.getElementById('filterInspector').value = '';
+            document.getElementById('filterMajor').value = '';
+            document.getElementById('filterMinor').value = '';
+            document.getElementById('filterTask').value = '';
+            fetchReports();
+        }
+
+        // 🔍 依條件搜尋整個月的巡檢紀錄
+        async function runMonthlySearch() {
+            const fInspector = document.getElementById('filterInspector').value.trim();
+            const fMajor = document.getElementById('filterMajor').value;
+            const fMinor = document.getElementById('filterMinor').value;
+            const fTask = document.getElementById('filterTask').value;
+
+            if (!fInspector && !fMajor && !fMinor && !fTask) {
+                alert('⚠️ 請至少輸入或選擇一項搜尋條件！');
+                return;
+            }
+
+            const monthDates = getCurrentMonthDates().sort().reverse(); // 由新到舊排序
+            const reportContent = document.getElementById('reportContent');
+            const dlBtn = document.getElementById('downloadPdfBtn');
+            currentPdfBlob = null;
+            dlBtn.classList.add('hidden');
+
+            if (monthDates.length === 0) {
+                reportContent.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl">📅 ${calYear}年${calMonth + 1}月 尚無巡檢紀錄</p></div>`;
+                return;
+            }
+
+            reportContent.innerHTML = `<p class="text-center text-blue-700 font-bold py-10" id="searchProgress">🔄 正在比對本月資料 (0/${monthDates.length})...</p>`;
+
+            // 確保題庫已載入
+            if (questionData.length === 0) {
+                try {
+                    const qRes = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?t=${Date.now()}`);
+                    questionData = JSON.parse(qRes);
+                } catch (e) {}
+            }
+
+            const getVal = (row, colName) => { for (let k in row) { if (k.replace(/\s/g, '') === colName) return row[k]; } return ''; };
+            const matchedRecords = [];
+
+            for (let i = 0; i < monthDates.length; i++) {
+                const d = monthDates[i];
+                const prog = document.getElementById('searchProgress');
+                if (prog) prog.textContent = `🔄 正在比對本月資料 (${i + 1}/${monthDates.length})...`;
+
+                if (!dayReportsCache[d]) {
+                    try {
+                        const res = await fetchWithRetry(`${GOOGLE_SCRIPT_URL}?action=getReports&date=${d}&t=${Date.now()}`);
+                        const parsed = JSON.parse(res);
+                        dayReportsCache[d] = Array.isArray(parsed) ? parsed : [];
+                    } catch (e) {
+                        dayReportsCache[d] = [];
+                    }
+                    await new Promise(r => setTimeout(r, 60));
+                }
+
+                dayReportsCache[d].forEach(row => {
+                    const inspector = getVal(row, '巡檢人員');
+                    const major = getVal(row, '航廈') || getVal(row, '大項區域') || '';
+                    const minor = getVal(row, '區域') || getVal(row, '小項區域') || '';
+                    const task = getVal(row, '作業項目');
+
+                    const matchInspector = !fInspector || inspector.includes(fInspector);
+                    const matchMajor = !fMajor || major.includes(fMajor);
+                    const matchMinor = !fMinor || minor === fMinor;
+                    const matchTask = !fTask || task.includes(fTask);
+
+                    if (matchInspector && matchMajor && matchMinor && matchTask) {
+                        matchedRecords.push({ date: d, row });
+                    }
+                });
+            }
+
+            if (matchedRecords.length === 0) {
+                reportContent.innerHTML = `<div class="text-center py-10"><p class="text-gray-500 font-extrabold text-xl mb-2">🔍 查無符合條件的巡檢紀錄</p><p class="text-sm text-gray-400">請調整篩選條件或切換其他月份再試。</p></div>`;
+                return;
+            }
+
+            let webHtml = `<div class="mb-5 p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 font-extrabold text-center">✅ 共找到 ${matchedRecords.length} 筆符合條件的巡檢紀錄</div>`;
+            let pdfHtmlStr = '';
+
+            matchedRecords.forEach(({ date, row }, idx) => {
+                const task = getVal(row, '作業項目');
+                let ans = {}, notes = {};
+                try { ans = JSON.parse(getVal(row, '檢查結果JSON') || '{}'); } catch (e) {}
+                try { notes = JSON.parse(getVal(row, '異常說明JSON') || '{}'); } catch (e) {}
+                const filteredQ = questionData.filter(q => !q.applicable || q.applicable === "通用" || q.applicable.includes(task) || ans[q.id]);
+
+                // 氣象區塊
+                let weatherBlockWeb = '';
+                if (notes['_weather']) {
+                    try {
+                        let w = JSON.parse(notes['_weather']);
+                        let windText = w.wind >= 10 ? `${w.wind} m/s (⚠️ 達強風標準)` : `${w.wind} m/s`;
+                        let windStyle = w.wind >= 10 ? "font-extrabold text-red-600" : "font-bold text-gray-800";
+                        weatherBlockWeb = `
+                            <div class="bg-blue-50/70 p-4 rounded-xl mb-4 border border-blue-200 shadow-sm text-sm text-gray-700">
+                                <h4 class="font-extrabold text-blue-800 text-base mb-2">🌤️ 現場氣象與熱危害資訊</h4>
+                                <p>🌡️ 氣溫：<strong>${w.temp}°C</strong> / 濕度：<strong>${w.hum}%</strong> ｜ 🔥 熱指數：<strong class="${w.heatColor}">${w.heatIndex} (${w.heatLevel})</strong></p>
+                                <p class="mt-1">💨 十分鐘平均風速：<span class="${windStyle}">${windText}</span></p>
+                            </div>`;
+                    } catch (e) {}
+                }
+
+                webHtml += `<div class="mb-8 border border-gray-300 rounded-2xl shadow-md bg-white p-5 sm:p-8">`;
+                webHtml += `<div class="mb-4 border-b-2 border-gray-200 pb-4"><p class="text-xl font-extrabold text-gray-800 mb-1">📅 巡檢日期：${date}</p><p class="text-sm text-gray-500 font-medium">⏱ 提交時間：${getVal(row, '提交時間')}</p></div>`;
+                webHtml += `<div class="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-200 text-base leading-relaxed"><p class="mb-1"><span class="font-bold text-blue-800">👤 巡檢員：</span>${getVal(row, '巡檢人員')}</p><p class="mb-1"><span class="font-bold text-blue-800">🔧 作業：</span>${task}</p><p><span class="font-bold text-blue-800">📍 區域：</span>${getVal(row, '航廈')||''} - ${getVal(row, '區域')||''} <span class="text-gray-600 text-sm">(${getVal(row, '詳細位置')||''})</span></p></div>`;
+                if (weatherBlockWeb) webHtml += weatherBlockWeb;
+                webHtml += `<h4 class="font-extrabold text-gray-800 text-lg border-b pb-1 mt-6 mb-4">📋 安全檢核項目</h4>`;
+
+                filteredQ.forEach(q => {
+                    const qNum = q.id.replace('q', '');
+                    let result = ans[q.id] || getVal(row, `Q${qNum}結果`) || '未檢測';
+                    let note = notes[q.id] || getVal(row, `Q${qNum}說明`);
+                    let pic = getVal(row, `Q${qNum}照片`);
+                    let picUrls = pic ? pic.split('\n').filter(u => u.startsWith('http')) : [];
+                    webHtml += `<div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-base mb-4"><p class="font-extrabold text-gray-900 text-lg mb-1"><span class="text-blue-600">[${q.category}]</span> ${q.item}</p><p class="text-gray-500 mb-3 text-sm">${q.standard}</p><p class="font-bold">檢查結果：<span class="${result==='異常'?'text-red-600':(result==='正常'?'text-green-600':'text-gray-500')}">${result}</span> ${note?`<span class="text-gray-500 font-normal ml-2">(${note})</span>`:''}</p>`;
+                    if (picUrls.length > 0) {
+                        webHtml += `<div class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">`;
+                        picUrls.forEach(u => { webHtml += `<img src="${u}" class="w-full h-36 object-cover rounded-lg border shadow-sm" crossorigin="anonymous">`; });
+                        webHtml += `</div>`;
+                    }
+                    webHtml += `</div>`;
+                });
+
+                let overallPics = getVal(row, '現場整體照片');
+                let sigPic = getVal(row, '簽名檔') || getVal(row, '簽名') || getVal(row, '巡檢人員簽名確認');
+                webHtml += `<div class="mt-8"><p class="font-extrabold text-lg mb-3">📸 現場整體照片:</p>`;
+                if (overallPics) {
+                    webHtml += `<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">`;
+                    overallPics.split('\n').forEach(url => { if (url.startsWith('http')) webHtml += `<img src="${url}" class="w-full aspect-square object-cover rounded-xl shadow-sm border" crossorigin="anonymous">`; });
+                    webHtml += `</div>`;
+                } else { webHtml += `<p class="text-gray-400">無</p>`; }
+                webHtml += `</div><div class="border-t-2 pt-5 mt-8 flex flex-col items-end gap-3"><p class="font-extrabold text-lg">巡檢人員簽名確認:</p>`;
+                if (sigPic && sigPic.startsWith('http')) { webHtml += `<img src="${sigPic}" class="h-20 object-contain" crossorigin="anonymous">`; }
+                else { webHtml += `<p class="font-bold text-gray-400">${sigPic || '未簽名'}</p>`; }
+                webHtml += `</div></div>`;
+
+                // 同步組裝 PDF（複用 buildRecordPdfHtml）
+                if (typeof buildRecordPdfHtml === 'function') {
+                    pdfHtmlStr += buildRecordPdfHtml(row, date, idx === 0);
+                }
+            });
+
+            reportContent.innerHTML = webHtml;
+            if (pdfHtmlStr) {
+                document.getElementById('pdfExportContainer').innerHTML = pdfHtmlStr;
+                dlBtn.innerHTML = `📤 匯出篩選結果 PDF (${matchedRecords.length} 筆)`;
+                dlBtn.className = "w-full mt-6 bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg transition text-lg active:scale-95";
+                dlBtn.classList.remove('hidden');
             }
         }
     </script>
